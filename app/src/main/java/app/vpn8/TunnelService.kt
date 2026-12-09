@@ -287,10 +287,14 @@ class TunnelService : VpnService() {
                 Engine.exitCountry.value = null
                 Engine.speedBps.value = null
                 if (networkChanged) {
-                    // Wi-Fi <-> mobile data (or a new Wi-Fi): the old sockets are dead, so reconnect at
-                    // once with quick reconnect instead of waiting for the pings to fail.
+                    // Wi-Fi <-> mobile data (or a new Wi-Fi / another SIM): the old sockets are dead,
+                    // and the gateway and server name that suited the old network may be a poor
+                    // (or blocked) choice on the new one, so reconnect at once with a fresh scan
+                    // and without the saved server name.
                     networkChanged = false
-                    Engine.log("Network changed: reconnecting right away")
+                    forceFresh = true
+                    clearAetherSniCache()
+                    Engine.log("Network changed: reconnecting right away with a fresh scan")
                     stopCore()
                     delay(s.retryMs())
                     continue
@@ -299,6 +303,7 @@ class TunnelService : VpnService() {
                     Engine.lastReason.value = getString(R.string.reason_rescan)
                     rescanRequested = false
                     forceFresh = true
+                    clearAetherSniCache()
                     Engine.log("Rescan requested: restarting the core with a fresh scan")
                     stopCore()
                     delay(1000)
@@ -699,6 +704,15 @@ class TunnelService : VpnService() {
         } catch (e: Exception) {
             Engine.log("Network watcher unavailable: ${e.message}")
         }
+    }
+
+    /**
+     * Forgets the server name (SNI) the core saved for the old network, so the next start tests
+     * the names again instead of trusting one chosen elsewhere (Aether keeps it beside the
+     * last-connection file, `aether-lastconn-sni.toml`). The core never needs it to exist.
+     */
+    private fun clearAetherSniCache() {
+        runCatching { File(File(filesDir, "aether"), "aether-lastconn-sni.toml").delete() }
     }
 
     private fun unwatchNetwork() {
