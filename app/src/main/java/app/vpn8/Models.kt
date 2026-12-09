@@ -294,6 +294,17 @@ object SettingsStore {
             }
             prefs.edit().putInt("schema", 17).apply()
         }
+        if (prefs.getInt("schema", 0) < 18) {
+            // Every install and every update puts the MASQUE server name on auto, whatever it was before
+            // (custom list or base). The custom list text is kept, so choosing custom again still shows it.
+            val cur = _flow.value
+            if (cur.sniMode != "auto") {
+                val next = cur.copy(sniMode = "auto")
+                _flow.value = next
+                save(next)
+            }
+            prefs.edit().putInt("schema", 18).apply()
+        }
     }
 
     fun update(f: (Settings) -> Settings) {
