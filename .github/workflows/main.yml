@@ -8,7 +8,7 @@ on:
     inputs:
       aether_repo:
         description: "Aether repository (use your own fork if you changed the core)"
-        default: "clubapp8/8Aether"
+        default: "clubapp8/8_Aether"
       aether_ref:
         description: "Aether tag, branch or full commit hash"
         default: "main"
@@ -27,7 +27,7 @@ permissions:
 
 env:
   # Upstream refs. Change them here if you want other versions.
-  AETHER_REPO: ${{ inputs.aether_repo || 'clubapp8/8Aether' }}
+  AETHER_REPO: ${{ inputs.aether_repo || 'clubapp8/8_Aether' }}
   AETHER_REF: ${{ inputs.aether_ref || 'main' }}
   HEV_REF: 2.19.0
   SINGBOX_REF: ${{ inputs.singbox_ref || 'v1.13.21' }}

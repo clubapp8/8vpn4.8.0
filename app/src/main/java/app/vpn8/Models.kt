@@ -305,6 +305,19 @@ object SettingsStore {
             }
             prefs.edit().putInt("schema", 18).apply()
         }
+        if (prefs.getInt("schema", 0) < 19) {
+            // 8.10: every install and every update starts from the base mode: MASQUE over HTTP/2 with the
+            // server name on auto. The "SNI custom" button on the main screen switches it to custom by hand
+            // (for Wi-Fi / ADSL lines where only a custom name connects).
+            // The custom list is set back to chatgpt.com alone: with more names ADSL lines no longer connect.
+            val cur = _flow.value
+            val next = cur.copy(protocol = Protocol.MASQUE, carrier = "h2", sniMode = "auto", sniList = Settings().sniList)
+            if (next != cur) {
+                _flow.value = next
+                save(next)
+            }
+            prefs.edit().putInt("schema", 19).apply()
+        }
     }
 
     fun update(f: (Settings) -> Settings) {

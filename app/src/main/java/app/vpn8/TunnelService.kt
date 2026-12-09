@@ -135,6 +135,7 @@ class TunnelService : VpnService() {
         networkChanged = false
         psiSlot = 0
         fxChained = false
+        clearCacheIfNewNetwork()
         watchNetwork()
         job = scope.launch { run(s) }
     }
@@ -293,9 +294,9 @@ class TunnelService : VpnService() {
                     // and without the saved server name.
                     networkChanged = false
                     forceFresh = true
-                    clearAetherSniCache()
                     Engine.log("Network changed: reconnecting right away with a fresh scan")
                     stopCore()
+                    clearAetherSniCache()
                     delay(s.retryMs())
                     continue
                 }
@@ -695,6 +696,10 @@ class TunnelService : VpnService() {
                     Engine.lastReason.value = getString(R.string.reason_network)
                     Engine.log("Default network changed")
                     networkChanged = true
+                } else if (prev != null && prev != network) {
+                    // Still connecting (or paused) when the network changed: the saved gateway and server
+                    // name belong to the old network, so they are cleared here as well.
+                    clearAetherSniCache()
                 }
             }
         }
@@ -707,12 +712,44 @@ class TunnelService : VpnService() {
     }
 
     /**
-     * Forgets the server name (SNI) the core saved for the old network, so the next start tests
-     * the names again instead of trusting one chosen elsewhere (Aether keeps it beside the
-     * last-connection file, `aether-lastconn-sni.toml`). The core never needs it to exist.
+     * Forgets what the core saved for the old network: the last working gateway and the server name
+     * (SNI) that passed the test there (`aether-lastconn*.toml`, `aether-sni*.toml` in the core folder),
+     * so the next start scans and tests again instead of trusting a choice made on another network.
+     * Accounts, Psiphon and Tor data are not touched. The core never needs these files to exist.
      */
     private fun clearAetherSniCache() {
-        runCatching { File(File(filesDir, "aether"), "aether-lastconn-sni.toml").delete() }
+        runCatching {
+            File(filesDir, "aether").listFiles()?.forEach {
+                if (it.isFile && (it.name.startsWith("aether-lastconn") || it.name.startsWith("aether-sni"))) it.delete()
+            }
+        }
+    }
+
+    /**
+     * A session that starts on a network other than the one of the previous session (new Wi-Fi, another
+     * SIM, Wi-Fi after mobile data) begins with that cache cleared. Same network: the cache is kept,
+     * so a quick reconnect still works.
+     */
+    private fun clearCacheIfNewNetwork() {
+        runCatching {
+            val cm = getSystemService(ConnectivityManager::class.java) ?: return
+            val net = cm.activeNetwork ?: return
+            val caps = cm.getNetworkCapabilities(net)
+            val kind = when {
+                caps == null -> "?"
+                caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI) -> "wifi"
+                caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_CELLULAR) -> "cell"
+                caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_ETHERNET) -> "eth"
+                else -> "other"
+            }
+            val sig = "$kind:${net.networkHandle}"
+            val sp = getSharedPreferences("net_state", MODE_PRIVATE)
+            if (sp.getString("last", null) != sig) {
+                clearAetherSniCache()
+                Engine.log("New network: saved gateway and server name cleared")
+            }
+            sp.edit().putString("last", sig).apply()
+        }
     }
 
     private fun unwatchNetwork() {
