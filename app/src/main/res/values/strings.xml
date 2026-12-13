@@ -353,6 +353,13 @@
     <string name="widget_description_mini">Tiny: red when off, green when connected. Make it bigger for a connect button</string>
     <string name="widget_week">Last 7 days · %1$s</string>
     <string name="sni_mode">SNI (server name of the MASQUE handshake)</string>
+    <string name="exit_filter_block">Block these</string>
+    <string name="exit_filter_allow">Allow only these</string>
+    <string name="exit_filter_choose">Choose countries</string>
+    <string name="exit_filter_btn">Exit country filter</string>
+    <string name="exit_filter_field">Countries (!IR blocks Iran, DE,NL allows only those)</string>
+    <string name="exit_filter_note">A tunnel whose exit country is refused is dropped and the app tries again. This filters the exit, it does not pick one.</string>
+    <string name="exit_filter_invalid">Use 2-letter codes, e.g. !IR or DE,NL</string>
     <string name="sni_custom_btn">SNI custom</string>
     <string name="sni_custom_off_note">Off: the SNI is automatic. Turn it on for Wi-Fi or ADSL lines that connect only with a custom name.</string>
     <string name="sni_auto">Auto</string>

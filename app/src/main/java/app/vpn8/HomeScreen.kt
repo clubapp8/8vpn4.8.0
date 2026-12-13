@@ -332,6 +332,7 @@ fun HomeScreen(openSettings: () -> Unit, openLogs: () -> Unit, openFxAccount: ()
                 if (s.route.family == Family.AETHER && (s.protocol == Protocol.MASQUE || s.protocol == Protocol.MIM)) {
                     SniCustomQuick(s, idle)
                 }
+                if (s.route.family == Family.AETHER) ExitFilterQuick(s, idle)
                 // Connected: the options above are locked, but adding a Firefox account must stay possible
                 // (Mozilla is filtered on many networks, so the account is made while another core is on).
                 // It shows when Firefox is the route, or when the person taps the Firefox tab.
@@ -465,6 +466,74 @@ private fun SniCustomQuick(s: Settings, enabled: Boolean) {
             }
         } else Hint(stringResource(R.string.sni_custom_off_note))
     }
+}
+
+/** Exit country filter (Aether --exit-loc): pick the countries from a list, no typing. Block them or allow only them. */
+@Composable
+private fun ExitFilterQuick(s: Settings, enabled: Boolean) {
+    val on = s.exitLoc.isNotBlank()
+    val block = ExitLoc.isBlock(s.exitLoc) || !on
+    val codes = ExitLoc.codes(s.exitLoc)
+    var dialog by remember { mutableStateOf(false) }
+    Column(Modifier.padding(horizontal = 2.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        SwitchRow(stringResource(R.string.exit_filter_btn), on) { v ->
+            if (enabled) up { it.copy(exitLoc = if (v) "!IR" else "") }
+        }
+        if (on) {
+            Chips(
+                listOf(true to stringResource(R.string.exit_filter_block), false to stringResource(R.string.exit_filter_allow)),
+                block, enabled
+            ) { v -> if (enabled) up { it.copy(exitLoc = ExitLoc.build(v, ExitLoc.codes(it.exitLoc))) } }
+            Row(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                    .clickable(enabled = enabled) { dialog = true }.padding(horizontal = 14.dp, vertical = 13.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    codes.joinToString("  ") { PsiphonRegions.flag(it) + " " + it }.ifEmpty { stringResource(R.string.exit_filter_choose) },
+                    Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis
+                )
+                Icon8(Ico.CHEVRON, MaterialTheme.colorScheme.onSurfaceVariant, 20.dp)
+            }
+            Hint(stringResource(R.string.exit_filter_note))
+        }
+    }
+    if (dialog) ExitCountryDialog(
+        codes.toSet(),
+        onDone = { picked -> up { it.copy(exitLoc = ExitLoc.build(ExitLoc.isBlock(it.exitLoc), picked.sorted())) }; dialog = false }
+    ) { dialog = false }
+}
+
+/** Multi-select country list with search; Done saves the picked countries (none picked = filter off). */
+@Composable
+fun ExitCountryDialog(initial: Set<String>, onDone: (Set<String>) -> Unit, onDismiss: () -> Unit) {
+    val lang = SettingsStore.current.language
+    var q by remember { mutableStateOf("") }
+    var sel by remember { mutableStateOf(initial) }
+    val all = remember(lang) { ExitLoc.allCodes(lang).map { it to PsiphonRegions.name(it, lang) } }
+    val list = all.filter { q.isBlank() || it.second.contains(q, true) || it.first.contains(q, true) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        shape = RoundedCornerShape(28.dp),
+        containerColor = MaterialTheme.colorScheme.surfaceContainer,
+        confirmButton = { TextButton(onClick = { onDone(sel) }) { Text(stringResource(R.string.ok)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+        title = { Text(stringResource(R.string.exit_filter_btn), fontWeight = FontWeight.Bold) },
+        text = {
+            Column {
+                SearchField(q, { q = it }, stringResource(R.string.search))
+                Spacer(Modifier.height(8.dp))
+                LazyColumn(Modifier.height(320.dp)) {
+                    items(list.size) { i ->
+                        val (cc, name) = list[i]
+                        RegionRow(PsiphonRegions.flag(cc), "$name  ($cc)", cc in sel) {
+                            sel = if (cc in sel) sel - cc else sel + cc
+                        }
+                    }
+                }
+            }
+        }
+    )
 }
 
 /** Tor bridge choice on the Home screen, including custom bridges and the button for the Telegram bridge bot. */

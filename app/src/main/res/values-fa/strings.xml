@@ -345,6 +345,13 @@
     <string name="widget_description_mini">خیلی کوچک: قرمز یعنی قطع، سبز یعنی وصل. بزرگش کنی دکمه‌ی اتصال میاد</string>
     <string name="widget_week">۷ روز اخیر · %1$s</string>
     <string name="sni_mode">SNI (نام سرور در دست‌دادن MASQUE)</string>
+    <string name="exit_filter_block">رد کردن این‌ها</string>
+    <string name="exit_filter_allow">فقط این‌ها</string>
+    <string name="exit_filter_choose">انتخاب کشورها</string>
+    <string name="exit_filter_btn">فیلتر کشور خروجی</string>
+    <string name="exit_filter_field">کشورها (!IR ایران را رد می‌کند، DE,NL فقط همان‌ها را می‌پذیرد)</string>
+    <string name="exit_filter_note">تونلی که کشور خروجی‌اش رد شده باشد قطع می‌شود و برنامه دوباره تلاش می‌کند. این فقط خروجی را فیلتر می‌کند، کشور را انتخاب نمی‌کند.</string>
+    <string name="exit_filter_invalid">کد دو حرفی بنویسید، مثل !IR یا DE,NL</string>
     <string name="sni_custom_btn">SNI سفارشی</string>
     <string name="sni_custom_off_note">خاموش: SNI خودکار است. برای وای‌فای یا ADSL که فقط با نام سفارشی وصل می‌شود، روشنش کنید.</string>
     <string name="sni_auto">خودکار</string>

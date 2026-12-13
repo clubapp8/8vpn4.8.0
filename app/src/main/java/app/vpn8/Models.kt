@@ -98,6 +98,7 @@ data class Settings(
     val fxIpVersion: String = "auto",  // IP version used to reach Mozilla: auto, ipv4 or ipv6
     val fxFallback: Boolean = true,    // Firefox alone cannot reach Mozilla: try again through Aether
     val aetherVersion: String = AETHER_V288, // Aether core build: "288" (2.8.8, libaether.so) or "250" (2.5.0, libaether250.so)
+    val exitLoc: String = "",          // Aether --exit-loc: refuse a tunnel whose exit country is not wanted, e.g. "!IR" or "DE,NL". Empty = off
     val sniMode: String = "auto",      // MASQUE server name: "auto" (core picks the best), "base" (www.cloudflare.com) or "custom"
     val sniList: String = "chatgpt.com", // custom mode: any number of names, one per line (or comma separated)
     val fxPingFails: Int = 5,          // Firefox routes only: failed probes in a row before the link counts as dead
@@ -123,6 +124,23 @@ fun Settings.fxCountryArg(): String = when (fxMode) {
 /** File name (inside nativeLibraryDir) of the Aether core chosen on the home screen. */
 fun Settings.aetherLib(): String = if (aetherVersion == AETHER_V250) "libaether250.so" else "libaether.so"
 val Settings.aetherIs250: Boolean get() = aetherVersion == AETHER_V250
+
+/** Exit-country filter helpers (Aether --exit-loc): "!IR,RU" blocks those countries, "DE,NL" allows only those. */
+object ExitLoc {
+    private val re = Regex("^!?[A-Za-z]{2}(,[A-Za-z]{2})*$")
+    fun clean(v: String): String? = v.replace(" ", "").uppercase().takeIf { re.matches(it) }
+    fun valid(v: String) = v.isBlank() || clean(v) != null
+
+    /** True = the listed countries are refused ("!IR"); false = only the listed countries are accepted ("DE,NL"). */
+    fun isBlock(v: String) = v.trim().startsWith("!")
+    fun codes(v: String): List<String> = (clean(v) ?: "").trimStart('!').split(',').filter { it.length == 2 }
+    fun build(block: Boolean, codes: Collection<String>): String =
+        if (codes.isEmpty()) "" else (if (block) "!" else "") + codes.joinToString(",")
+
+    /** Every country the person can pick (ISO 3166 codes), sorted by display name in the app language. */
+    fun allCodes(lang: String): List<String> =
+        java.util.Locale.getISOCountries().sortedBy { PsiphonRegions.name(it, lang) }
+}
 
 /** Listen-address helpers for the proxy sharing options. */
 object Hosts {
@@ -399,6 +417,7 @@ object SettingsStore {
             fxFallback = prefs.getBoolean("fxFallback", d.fxFallback),
             fxPingFails = prefs.getInt("fxPingFails", d.fxPingFails),
             aetherVersion = str("aetherVersion", d.aetherVersion).takeIf { it == AETHER_V288 || it == AETHER_V250 } ?: d.aetherVersion,
+            exitLoc = str("exitLoc", d.exitLoc),
             sniMode = str("sniMode", d.sniMode).takeIf { it == "auto" || it == "base" || it == "custom" } ?: d.sniMode,
             sniList = str("sniList", d.sniList),
             fxIpVersion = str("fxIpVersion", d.fxIpVersion).takeIf { it in setOf("auto", "ipv4", "ipv6") } ?: d.fxIpVersion,
@@ -432,6 +451,7 @@ object SettingsStore {
             .putString("fxMode", s.fxMode).putString("fxCountry", s.fxCountry)
             .putString("fxTransport", s.fxTransport).putString("fxIpVersion", s.fxIpVersion).putBoolean("fxFallback", s.fxFallback).putInt("fxPingFails", s.fxPingFails)
             .putString("aetherVersion", s.aetherVersion)
+            .putString("exitLoc", s.exitLoc)
             .putString("sniMode", s.sniMode).putString("sniList", s.sniList)
             .putInt("fxAlertPercent", s.fxAlertPercent)
             .apply()

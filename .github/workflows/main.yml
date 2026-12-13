@@ -339,10 +339,24 @@ jobs:
           cp *universal*.apk   ../../../../../out/8VPN-universal.apk
           ls -l ../../../../../out
 
+      # One artifact per APK, so each one downloads on its own (GitHub always wraps an artifact in a zip,
+      # but now every zip holds a single APK).
       - uses: actions/upload-artifact@v4
         with:
-          name: 8VPN-apks
-          path: out/*.apk
+          name: 8VPN-arm64-v8a
+          path: out/8VPN-arm64-v8a.apk
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: 8VPN-armeabi-v7a
+          path: out/8VPN-armeabi-v7a.apk
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: 8VPN-universal
+          path: out/8VPN-universal.apk
           if-no-files-found: error
 
       - name: Publish release (tags only)
