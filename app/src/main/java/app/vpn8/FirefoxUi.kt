@@ -95,10 +95,12 @@ fun FxServerFields(s: Settings, enabled: Boolean) {
             )
         )
     }
-    if (s.fxMode == "pick") FxLocationButton(s, enabled) { dialog = true }
+    // Always visible right under Auto / Fast / Choose (like the Psiphon region row): tapping it opens the
+    // list, and picking a location switches the mode to "Choose" by itself (see onPick below).
+    FxLocationButton(s, enabled) { dialog = true }
     if (dialog) {
         FxLocationDialog(
-            current = s.fxCountry,
+            current = if (s.fxMode == "pick") s.fxCountry else "",
             onPick = { cc -> up { it.copy(fxMode = "pick", fxCountry = cc) }; dialog = false },
             onDismiss = { dialog = false }
         )
@@ -108,7 +110,8 @@ fun FxServerFields(s: Settings, enabled: Boolean) {
 @Composable
 private fun FxLocationButton(s: Settings, enabled: Boolean, onClick: () -> Unit) {
     val c = MaterialTheme.colorScheme
-    val has = s.fxCountry.length == 2
+    // Only a location that is really in use (mode "Choose") is shown as picked; with Auto / Fast the row is a prompt.
+    val has = s.fxMode == "pick" && s.fxCountry.length == 2
     val text = if (has) PsiphonRegions.name(s.fxCountry, s.language) + "  (${s.fxCountry.uppercase()})" else stringResource(R.string.fx_pick_location)
     Field(stringResource(R.string.fx_location)) {
         Row(

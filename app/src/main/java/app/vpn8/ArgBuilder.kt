@@ -78,7 +78,17 @@ object ArgBuilder {
             //   base   : always www.cloudflare.com
             //   custom : one name is sent as it is; several names replace the list that auto chooses from
             if (proto == Protocol.MASQUE || proto == Protocol.MIM) {
-                when (s.sniMode) {
+                // Aether 2.5.0 has no "base" word and no --masque-sni-list: --masque-sni itself takes
+                // auto, one name, or a comma list. Aether 2.8.8 uses base / auto + --masque-sni-list.
+                if (s.aetherIs250) {
+                    when (s.sniMode) {
+                        "base" -> a += listOf("--masque-sni", "www.cloudflare.com")
+                        "custom" -> {
+                            val names = Sni.names(s.sniList)
+                            if (names.isNotEmpty()) a += listOf("--masque-sni", names.joinToString(","))
+                        }
+                    }
+                } else when (s.sniMode) {
                     "base" -> a += listOf("--masque-sni", "base")
                     "custom" -> {
                         val names = Sni.names(s.sniList)

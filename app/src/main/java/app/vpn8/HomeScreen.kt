@@ -176,6 +176,16 @@ fun HomeScreen(openSettings: () -> Unit, openLogs: () -> Unit, openFxAccount: ()
             IconBtn(Ico.SETTINGS, openSettings)
         }
 
+        // ---- Aether core version: 2.8.8 or 2.5.0. Locked while connected (the core is already running).
+        Spacer(Modifier.height(10.dp))
+        Segmented(
+            listOf(
+                AETHER_V288 to stringResource(R.string.aether_v288),
+                AETHER_V250 to stringResource(R.string.aether_v250)
+            ),
+            s.aetherVersion, idle
+        ) { v -> if (idle && s.aetherVersion != v) up { it.copy(aetherVersion = v) } }
+
         // ---- Hero: connect button + status
         Spacer(Modifier.height(8.dp))
         ConnectButton(st.phase, ::toggle, 158.dp)

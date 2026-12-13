@@ -5,6 +5,10 @@ import android.content.SharedPreferences
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
+/** The two Aether cores the app ships. The home screen switch picks which one runs. */
+const val AETHER_V288 = "288"
+const val AETHER_V250 = "250"
+
 const val TOR_PORT = 1820
 const val PSIPHON_PORT = 1821
 const val DEFAULT_MAX_TRIES = 3
@@ -93,6 +97,7 @@ data class Settings(
     val fxTransport: String = "h2",    // "h2" (HTTP/2) or "h3" (HTTP/3, QUIC)
     val fxIpVersion: String = "auto",  // IP version used to reach Mozilla: auto, ipv4 or ipv6
     val fxFallback: Boolean = true,    // Firefox alone cannot reach Mozilla: try again through Aether
+    val aetherVersion: String = AETHER_V288, // Aether core build: "288" (2.8.8, libaether.so) or "250" (2.5.0, libaether250.so)
     val sniMode: String = "auto",      // MASQUE server name: "auto" (core picks the best), "base" (www.cloudflare.com) or "custom"
     val sniList: String = "chatgpt.com", // custom mode: any number of names, one per line (or comma separated)
     val fxPingFails: Int = 5,          // Firefox routes only: failed probes in a row before the link counts as dead
@@ -114,6 +119,10 @@ fun Settings.fxCountryArg(): String = when (fxMode) {
     "pick" -> fxCountry.trim().uppercase().takeIf { it.length == 2 } ?: ""
     else -> ""
 }
+
+/** File name (inside nativeLibraryDir) of the Aether core chosen on the home screen. */
+fun Settings.aetherLib(): String = if (aetherVersion == AETHER_V250) "libaether250.so" else "libaether.so"
+val Settings.aetherIs250: Boolean get() = aetherVersion == AETHER_V250
 
 /** Listen-address helpers for the proxy sharing options. */
 object Hosts {
@@ -389,6 +398,7 @@ object SettingsStore {
             fxTransport = str("fxTransport", d.fxTransport).takeIf { it == "h2" || it == "h3" } ?: d.fxTransport,
             fxFallback = prefs.getBoolean("fxFallback", d.fxFallback),
             fxPingFails = prefs.getInt("fxPingFails", d.fxPingFails),
+            aetherVersion = str("aetherVersion", d.aetherVersion).takeIf { it == AETHER_V288 || it == AETHER_V250 } ?: d.aetherVersion,
             sniMode = str("sniMode", d.sniMode).takeIf { it == "auto" || it == "base" || it == "custom" } ?: d.sniMode,
             sniList = str("sniList", d.sniList),
             fxIpVersion = str("fxIpVersion", d.fxIpVersion).takeIf { it in setOf("auto", "ipv4", "ipv6") } ?: d.fxIpVersion,
@@ -421,6 +431,7 @@ object SettingsStore {
             .putString("splitMode", s.splitMode).putStringSet("splitApps", HashSet(s.splitApps))
             .putString("fxMode", s.fxMode).putString("fxCountry", s.fxCountry)
             .putString("fxTransport", s.fxTransport).putString("fxIpVersion", s.fxIpVersion).putBoolean("fxFallback", s.fxFallback).putInt("fxPingFails", s.fxPingFails)
+            .putString("aetherVersion", s.aetherVersion)
             .putString("sniMode", s.sniMode).putString("sniList", s.sniList)
             .putInt("fxAlertPercent", s.fxAlertPercent)
             .apply()
