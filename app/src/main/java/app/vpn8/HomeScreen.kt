@@ -298,7 +298,8 @@ fun HomeScreen(openSettings: () -> Unit, openLogs: () -> Unit, openFxAccount: ()
                         Family.AETHER to stringResource(R.string.core_aether),
                         Family.PSIPHON to stringResource(R.string.core_psiphon),
                         Family.TOR to stringResource(R.string.core_tor),
-                        Family.FIREFOX to stringResource(R.string.core_firefox)
+                        Family.FIREFOX to stringResource(R.string.core_firefox),
+                        Family.CLUBFLARE to stringResource(R.string.core_clubflare)
                     ),
                     if (!idle && fxPeek) Family.FIREFOX else s.route.family, idle,
                     // While connected only two tabs work: Firefox (shows the account button) and the
@@ -309,7 +310,7 @@ fun HomeScreen(openSettings: () -> Unit, openLogs: () -> Unit, openFxAccount: ()
                         if (fam == Family.FIREFOX && s.route.family != Family.FIREFOX) fxPeek = !fxPeek
                         else if (fam == s.route.family) fxPeek = false
                     } else if (s.route.family != fam) up {
-                        it.copy(route = when (fam) { Family.AETHER -> Route.AETHER; Family.PSIPHON -> Route.PSIPHON_ONLY; Family.TOR -> Route.TOR_ONLY; Family.FIREFOX -> Route.FIREFOX })
+                        it.copy(route = when (fam) { Family.AETHER -> Route.AETHER; Family.PSIPHON -> Route.PSIPHON_ONLY; Family.TOR -> Route.TOR_ONLY; Family.FIREFOX -> Route.FIREFOX; Family.CLUBFLARE -> Route.CLUBFLARE })
                     }
                 }
                 val summary = s.activeLabel()
@@ -433,6 +434,21 @@ private fun FamilyPanel(fam: Family, s: Settings, enabled: Boolean, openFxAccoun
         Family.FIREFOX -> {
             FxServerFields(s, enabled)
             FxAccountRow(openFxAccount)
+        }
+        Family.CLUBFLARE -> {
+            val accounts by CfStore.accounts.collectAsStateWithLifecycle()
+            val active by CfStore.active.collectAsStateWithLifecycle()
+            val a = accounts.firstOrNull { it.name == active }
+            Hint(
+                when {
+                    a == null -> stringResource(R.string.cf_err_no_account)
+                    a.host.isEmpty() -> stringResource(R.string.cf_err_not_deployed, a.name)
+                    else -> a.name + " · " + a.host
+                },
+                error = a == null || a.host.isEmpty()
+            )
+            if (a != null && a.cleanIps.isEmpty()) Hint(stringResource(R.string.cf_no_clean_ips), error = true)
+            Hint(stringResource(R.string.cf_tcp_only))
         }
     }
     if (regionDialog) RegionDialog(s.psiphonRegion, onPick = { cc -> up { it.copy(psiphonRegion = cc) }; regionDialog = false }) { regionDialog = false }

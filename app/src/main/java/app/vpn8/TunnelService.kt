@@ -232,7 +232,7 @@ class TunnelService : VpnService() {
             add(s.socksPort)
             if (s.route.usesPsiphon && s.route != Route.PSIPHON_ONLY) add(PSIPHON_PORT)
             if (s.route.usesTor && s.route != Route.TOR_ONLY) add(TOR_PORT)
-            if (s.httpActive && !s.route.usesFirefox) add(s.httpPort)
+            if (s.httpActive && !s.route.usesFirefox && !s.route.usesClubflare) add(s.httpPort)
             if (s.route == Route.AETHER_FIREFOX || (s.route == Route.FIREFOX && s.fxFallback)) add(AETHER_FX_PORT)
         }.distinct()
         val busy = withContext(Dispatchers.IO) { ports.firstOrNull { portOpen(it) } }
@@ -403,6 +403,7 @@ class TunnelService : VpnService() {
     // ------------------------------------------------------------------- core
 
     private suspend fun startCore(s: Settings, port: Int, fresh: Boolean): Boolean {
+        if (s.route == Route.CLUBFLARE) return startClubflare(s, port)
         if (s.route == Route.FIREFOX) {
             if (!fxChained) {
                 if (startFirefox(s, port)) return true
@@ -419,6 +420,33 @@ class TunnelService : VpnService() {
         }
         if (s.route == Route.AETHER_FIREFOX) return startChained(s, port, fresh)
         return startAether(s, port, fresh)
+    }
+
+    /** Clubflare: the core listens on the app's SOCKS port and is ready once it prints READY. Problems retrying cannot fix go to [fxFatal]. */
+    private suspend fun startClubflare(s: Settings, port: Int): Boolean {
+        withContext(Dispatchers.IO) { Leftovers.kill() }
+        fxFatal = null
+        val a = CfStore.accounts.value.firstOrNull { it.name == CfStore.active.value }
+        if (a == null) { fxFatal = getString(R.string.cf_err_no_account); return false }
+        if (a.host.isEmpty() || a.uuid.isEmpty()) { fxFatal = getString(R.string.cf_err_not_deployed, a.name); return false }
+        val c = CfCore(this)
+        core = c
+        try {
+            withContext(Dispatchers.IO) { c.start(a, a.cleanIps, port, s.socksBind()) }
+        } catch (e: Exception) {
+            Engine.log("Could not start the Clubflare core: ${e.message}")
+            return false
+        }
+        val deadline = SystemClock.elapsedRealtime() + 30_000L
+        while (currentCoroutineContext().isActive && SystemClock.elapsedRealtime() < deadline) {
+            if (!c.alive) return false
+            if (c.ready && withContext(Dispatchers.IO) { portOpen(port) }) {
+                Engine.log("Clubflare: ready on port $port")
+                return true
+            }
+            delay(300)
+        }
+        return false
     }
 
     /** Aether first, on its own loopback port; the Firefox core then reaches Mozilla through it. */
@@ -778,7 +806,7 @@ class TunnelService : VpnService() {
         // so the TUN keeps real resolver addresses and no fake-address mode is needed.
         val useSb = s.tunEngine == "singbox" && SingBox.available
         if (s.tunEngine == "singbox" && !useSb) Engine.log("sing-box library is not in this build, using hev-socks5-tunnel")
-        val remoteDns = !useSb && (s.route.slow || s.route.usesFirefox || s.tunEngine == "hev-tcp")
+        val remoteDns = !useSb && (s.route.slow || s.route.usesFirefox || s.route.usesClubflare || s.tunEngine == "hev-tcp")
         val v6 = s.ipVersion != "4" && !s.route.slow && !remoteDns
         if (v6) {
             b.addAddress("fc00::1", 128)

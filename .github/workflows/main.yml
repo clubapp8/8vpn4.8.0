@@ -28,6 +28,13 @@ on:
         description: "Firefox VPN core tag, branch or full commit hash"
         default: "984fcea2a2380bb9f591a52d60accb70f5726a7d"
 
+      clubflare_repo:
+        description: "Clubflare core repository"
+        default: "clubapp8/Clubflare"
+      clubflare_ref:
+        description: "Clubflare core branch, tag or full commit hash"
+        default: "master"
+
 permissions:
   contents: write
 
@@ -39,6 +46,8 @@ env:
   AETHER250_REF: ${{ inputs.aether250_ref || 'v2.5.0' }}
   HEV_REF: 2.19.0
   SINGBOX_REF: ${{ inputs.singbox_ref || 'v1.13.21' }}
+  CLUBFLARE_REPO: ${{ inputs.clubflare_repo || 'clubapp8/Clubflare' }}
+  CLUBFLARE_REF: ${{ inputs.clubflare_ref || 'master' }}
   FXCORE_REPO: ${{ inputs.fxcore_repo || 'armanlife/arman-vpn-client' }}
   FXCORE_REF: ${{ inputs.fxcore_ref || '984fcea2a2380bb9f591a52d60accb70f5726a7d' }}
 
@@ -221,6 +230,72 @@ jobs:
           path: stage/jni
           if-no-files-found: error
 
+  clubflare:
+    name: Clubflare core (${{ matrix.abi }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - { abi: arm64-v8a,   goarch: arm64, goarm: "" }
+          - { abi: armeabi-v7a, goarch: arm,   goarm: "7" }
+          - { abi: x86_64,      goarch: amd64, goarm: "" }
+    steps:
+      - name: Checkout the Clubflare core source
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ env.CLUBFLARE_REPO }}
+          ref: ${{ env.CLUBFLARE_REF }}
+          path: cf-src
+          persist-credentials: false
+
+      # The app uploads its own copy of the Worker (app/src/main/assets/clubflare-worker.js).
+      # Warn (never fail) when it differs from the Worker in the Clubflare source that was just checked out.
+      - name: Checkout (this repo, for the Worker copy)
+        if: matrix.abi == 'arm64-v8a'
+        uses: actions/checkout@v4
+        with:
+          path: app-src
+          persist-credentials: false
+
+      - name: Check the Worker copy in the app
+        if: matrix.abi == 'arm64-v8a'
+        run: |
+          src=$(find cf-src -maxdepth 2 -name worker.js -not -path '*/node_modules/*' | head -n 1)
+          mine=app-src/app/src/main/assets/clubflare-worker.js
+          if [ -z "$src" ]; then
+            echo "::warning::No worker.js found in the Clubflare source, so $mine could not be compared."
+          elif diff -q "$src" "$mine" >/dev/null; then
+            echo "The Worker copy in the app matches $src"
+          else
+            echo "::warning::$mine differs from $src. Update the copy before releasing, or the deployed Worker will not match the core."
+          fi
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: cf-src/go.mod
+          cache: false
+
+      # A static Linux binary shipped as lib*.so, like Psiphon and the Firefox core.
+      - name: Build libclubflare.so
+        working-directory: cf-src
+        env:
+          CGO_ENABLED: "0"
+          GOOS: linux
+          GOARCH: ${{ matrix.goarch }}
+          GOARM: ${{ matrix.goarm }}
+        run: |
+          mkdir -p "$GITHUB_WORKSPACE/stage/jni/${{ matrix.abi }}"
+          go build -trimpath -ldflags "-s -w -buildid=" \
+            -o "$GITHUB_WORKSPACE/stage/jni/${{ matrix.abi }}/libclubflare.so" .
+          ls -l "$GITHUB_WORKSPACE/stage/jni/${{ matrix.abi }}"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: clubflare-${{ matrix.abi }}
+          path: stage/jni
+          if-no-files-found: error
+
   libbox:
     name: sing-box library (libbox)
     runs-on: ubuntu-latest
@@ -282,7 +357,7 @@ jobs:
 
   apk:
     name: Build APKs
-    needs: [native, fxcore, libbox]
+    needs: [native, fxcore, clubflare, libbox]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -294,12 +369,23 @@ jobs:
 
       - uses: actions/download-artifact@v4
         with:
-          pattern: "{native,fxcore}-*"
+          pattern: "{native,fxcore,clubflare}-*"
           path: app/src/main/jniLibs
           merge-multiple: true
 
       - name: Check native libs
-        run: find app/src/main/jniLibs -type f | sort
+        run: |
+          find app/src/main/jniLibs -type f | sort
+          missing=0
+          for abi in arm64-v8a armeabi-v7a; do
+            for lib in libclubflare.so libfxcore.so; do
+              if [ ! -f "app/src/main/jniLibs/$abi/$lib" ]; then
+                echo "::error::app/src/main/jniLibs/$abi/$lib is missing"
+                missing=1
+              fi
+            done
+          done
+          exit $missing
 
       - uses: actions/setup-java@v4
         with:
@@ -309,6 +395,16 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.11.1"
+
+      - name: Check the tag matches the app version (tags only)
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          ver=$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts)
+          if [ "v$ver" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match versionName $ver in app/build.gradle.kts"
+            exit 1
+          fi
+          test -s RELEASE_NOTES.md || { echo "::error::RELEASE_NOTES.md is missing or empty"; exit 1; }
 
       - name: Decode keystore (optional)
         env:
@@ -363,4 +459,6 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
+          body_path: RELEASE_NOTES.md
+          fail_on_unmatched_files: true
           files: out/*.apk

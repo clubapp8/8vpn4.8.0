@@ -245,6 +245,15 @@ fun SettingsScreen(
                 Hint(stringResource(R.string.fx_http_note))
             }
 
+            // ---- Clubflare (Cloudflare Worker accounts)
+            val cfActive by CfStore.active.collectAsStateWithLifecycle()
+            CollapsibleGroup(
+                stringResource(R.string.sec_clubflare), open == "clubflare", { toggle("clubflare") },
+                subtitle = cfActive.ifEmpty { stringResource(R.string.cf_no_account) }
+            ) {
+                CfSettings()
+            }
+
             // ---- Psiphon
             CollapsibleGroup(stringResource(R.string.sec_psiphon), open == "psiphon", { toggle("psiphon") }) {
                 RegionButton(s, true) { regionDialog = true }

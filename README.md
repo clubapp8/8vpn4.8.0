@@ -7,7 +7,7 @@
 [![Latest release](https://img.shields.io/github/v/release/clubapp8/8vpn?label=latest%20release&logo=github)](https://github.com/clubapp8/8vpn/releases/latest)
 [![Telegram](https://img.shields.io/badge/Telegram-@Clubapp8-26A5E4?logo=telegram&logoColor=white)](https://t.me/Clubapp8)
 [![License](https://img.shields.io/badge/license-AGPL--3.0-blue)](LICENSE)
-![Version](https://img.shields.io/badge/version-8.10-brightgreen)
+![Version](https://img.shields.io/badge/version-9.8-brightgreen)
 ![Platform](https://img.shields.io/badge/platform-Android%208%2B-3DDC84?logo=android&logoColor=white)
 ![UI](https://img.shields.io/badge/UI-Jetpack%20Compose-4285F4?logo=jetpackcompose&logoColor=white)
 
@@ -34,6 +34,12 @@ Jetpack Compose, Material 3, dark by default, English and Persian (RTL).
   - **Daily usage chart** per account (or all together, 7 or 30 days), counted from the data left on each account. Light bars drawn on a plain Canvas.
   - **Low-data alert**: a notification when an account passes the percent you choose (default 90%) and when the active account changes. The ongoing notification also shows the data left.
   - **Backup and restore** of the accounts between devices: saved with the system file picker and locked with a password you choose (AES-256-GCM).
+- **Clubflare** (new in 9.8): a fifth core. It sends your traffic through a Cloudflare Worker in your own free Cloudflare account (sign up at <https://dash.cloudflare.com/sign-up>). Add the account in **Settings → Clubflare** (name, Account ID and an API token made from the template *Edit Cloudflare Workers*), press **Deploy**, and the app uploads the Worker for you.
+  - **Clean IPs**: Cloudflare entry IPs the app connects to (IPv4, IPv6 or `[IPv6]`, optional `:port`). Required on Android, because the core cannot look up the Worker address itself.
+  - **Test clean IPs** button: opens a real TLS + WebSocket connection to your Worker through each IP and shows the response time. *Keep working IPs only* drops the dead ones and puts the fastest first.
+  - **Fragment the TLS handshake** (on by default) and an optional **ProxyIP exit** for sites that are hosted on Cloudflare.
+  - **Encrypted secrets**: the API token and the Worker's UUID are stored with AES-256-GCM, with a key in the Android Keystore. Tokens saved by an older build are encrypted on the first start.
+  - Carries **TCP only** (no UDP or QUIC) and offers SOCKS5 only (no HTTP proxy). Several accounts are supported; one is active.
 - **Two modes**: VPN (the whole device goes through the tunnel) or Proxy-only (a local SOCKS5 and optional HTTP proxy). The VPN / Proxy choice and the route switcher live in **Settings**, so the home screen stays clean.
 - **Route switcher**: Aether, Aether → Psiphon, Aether → Tor, Psiphon only, Tor only, and the reverse routes (Psiphon → MASQUE, Tor → MASQUE).
   Aether protocols: MASQUE, WireGuard, WARP-in-MASQUE (Gool), WARP-in-WARP (Gool classic) and MASQUE-in-MASQUE. Psiphon has region and mode selection, Tor has bridge options including **custom bridges** (obfs4 and webtunnel lines in a fixed-size scrollable box, with a button to get bridges from the Telegram bot @GetBridgesBot and paste them).
@@ -69,7 +75,7 @@ VPN mode:    apps -> VpnService (TUN) -> sing-box (gVisor stack) -> SOCKS5 127.0
 Proxy-only:  apps -> SOCKS5 127.0.0.1:1819 (or HTTP 127.0.0.1:1822) -> Aether / Psiphon / Tor -> internet
 ```
 
-Ports: SOCKS5 `1819` (configurable), Tor `1820`, Psiphon `1821`, optional HTTP `1822` (configurable), shared single address `1830` (configurable, listens on `0.0.0.0` by default).
+Ports: SOCKS5 `1819` (configurable; Clubflare listens on it too), Tor `1820`, Psiphon `1821`, optional HTTP `1822` (configurable), shared single address `1830` (configurable, listens on `0.0.0.0` by default).
 
 **TUN engines** (Settings → VPN engine):
 
@@ -88,6 +94,7 @@ Ports: SOCKS5 `1819` (configurable), Tor `1820`, Psiphon `1821`, optional HTTP `
 | **Tor** | Onion routing route | <https://www.torproject.org> | BSD-3-Clause |
 | **Lyrebird** | Tor pluggable transports (obfs4, webtunnel) | <https://gitlab.torproject.org/tpo/anti-censorship/pluggable-transports/lyrebird> | BSD-3-Clause |
 | **Firefox VPN core** (arman-vpn-client by armanlife, uses Mozilla's servers) | Firefox VPN route | <https://github.com/armanlife/arman-vpn-client> | GPL-3.0 |
+| **Clubflare** (clubapp8) | Clubflare route: SOCKS5 to a Worker in your own Cloudflare account | <https://github.com/clubapp8/Clubflare> | see the repository |
 | **hev-socks5-tunnel** | Fallback TUN → SOCKS5 engine | <https://github.com/heiher/hev-socks5-tunnel> | MIT |
 
 > Please check each upstream repository for its current license terms.
@@ -102,3 +109,6 @@ Ports: SOCKS5 `1819` (configurable), Tor `1820`, Psiphon `1821`, optional HTTP `
 - The Psiphon region list is static; the real set depends on Psiphon's servers.
 - Custom Tor bridges only support obfs4, webtunnel and plain bridges; other transports are skipped.
 - Sharing the proxy lets anyone on the same hotspot or Wi-Fi network use it. Use a strong hotspot password and turn sharing off when you are done.
+- Clubflare needs your own Cloudflare account and follows Cloudflare's terms. The Worker is created in your account and stays there when you remove the account from the app. The API token is used only to create the Worker; the app asks for nothing more than the *Edit Cloudflare Workers* template.
+- The Clubflare core is downloaded and built from <https://github.com/clubapp8/Clubflare> by the workflow (`clubflare_repo` and `clubflare_ref` inputs). The Worker uploaded by the app is `app/src/main/assets/clubflare-worker.js`, a copy of the Worker in that repository: keep the two in sync.
+- The clean IP test shows that an IP reaches your Worker from this network now. It cannot promise that the tunnel stays up under filtering.
