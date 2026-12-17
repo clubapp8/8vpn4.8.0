@@ -22,18 +22,18 @@ on:
         description: "Aether 2.5.0 tag, branch or full commit hash (must be the 2.5.0 source)"
         default: "v2.5.0"
       fxcore_repo:
-        description: "Firefox VPN core repository"
-        default: "armanlife/arman-vpn-client"
+        description: "Firefox VPN core repository (ClubWizard)"
+        default: "clubapp8/ClubWizard"
       fxcore_ref:
-        description: "Firefox VPN core tag, branch or full commit hash"
-        default: "984fcea2a2380bb9f591a52d60accb70f5726a7d"
+        description: "ClubWizard tag, branch or full commit hash (pin a commit or tag for release builds)"
+        default: "main"
 
       clubflare_repo:
         description: "Clubflare core repository"
         default: "clubapp8/Clubflare"
       clubflare_ref:
         description: "Clubflare core branch, tag or full commit hash"
-        default: "master"
+        default: "main"
 
 permissions:
   contents: write
@@ -47,9 +47,12 @@ env:
   HEV_REF: 2.19.0
   SINGBOX_REF: ${{ inputs.singbox_ref || 'v1.13.21' }}
   CLUBFLARE_REPO: ${{ inputs.clubflare_repo || 'clubapp8/Clubflare' }}
-  CLUBFLARE_REF: ${{ inputs.clubflare_ref || 'master' }}
-  FXCORE_REPO: ${{ inputs.fxcore_repo || 'armanlife/arman-vpn-client' }}
-  FXCORE_REF: ${{ inputs.fxcore_ref || '984fcea2a2380bb9f591a52d60accb70f5726a7d' }}
+  CLUBFLARE_REF: ${{ inputs.clubflare_ref || 'main' }}
+  FXCORE_REPO: ${{ inputs.fxcore_repo || 'clubapp8/ClubWizard' }}
+  FXCORE_REF: ${{ inputs.fxcore_ref || 'main' }}
+  # The version the ClubWizard core reports (ldflags below). Keep it equal to the constant for
+  # core_version_fx in app/src/main/java/app/vpn8/OtherScreens.kt; the fxcore job checks that.
+  FXCORE_VERSION: "1.0.22"
 
 jobs:
   native:
@@ -187,10 +190,25 @@ jobs:
           - { abi: armeabi-v7a, goarch: arm,   goarm: "7" }
           - { abi: x86_64,      goarch: amd64, goarm: "" }
     steps:
-      - name: Checkout (this repo)
+      # Fail early when the version shown in the app and the version built into the core differ.
+      - name: Checkout (this repo, for the version check)
+        if: matrix.abi == 'arm64-v8a'
         uses: actions/checkout@v4
+        with:
+          path: app-src
+          persist-credentials: false
+          sparse-checkout: app/src/main/java/app/vpn8/OtherScreens.kt
+          sparse-checkout-cone-mode: false
 
-      - name: Checkout the Firefox VPN core source
+      - name: Check the core version shown in the app
+        if: matrix.abi == 'arm64-v8a'
+        run: |
+          if ! grep -qF "R.string.core_version_fx), \"${FXCORE_VERSION}\"" app-src/app/src/main/java/app/vpn8/OtherScreens.kt; then
+            echo "::error::OtherScreens.kt shows a different ClubWizard core version than FXCORE_VERSION=${FXCORE_VERSION}. Change both together."
+            exit 1
+          fi
+
+      - name: Checkout the ClubWizard core source
         uses: actions/checkout@v4
         with:
           repository: ${{ env.FXCORE_REPO }}
@@ -198,20 +216,22 @@ jobs:
           path: fx-src
           persist-credentials: false
 
+      - name: Show the ClubWizard commit
+        working-directory: fx-src
+        run: |
+          echo "ClubWizard repo: $FXCORE_REPO"
+          echo "ClubWizard ref:  $FXCORE_REF"
+          echo "ClubWizard commit: $(git rev-parse HEAD)"
+
       - uses: actions/setup-go@v5
         with:
-          go-version-file: fx-src/core/go.mod
+          go-version-file: fx-src/go.mod
           cache: false
 
-      # The core keeps its packages under internal/, so the runner is built inside its module.
-      - name: Add the 8 VPN runner
-        run: |
-          mkdir -p fx-src/core/cmd/fxcore
-          cp fxcore/main.go fxcore/extra-roots.pem fx-src/core/cmd/fxcore/
-
       # A static Linux binary, shipped as lib*.so and run from nativeLibraryDir like Psiphon and Lyrebird.
+      # The runner (cmd/fxcore) lives in the ClubWizard repository itself.
       - name: Build libfxcore.so
-        working-directory: fx-src/core
+        working-directory: fx-src
         env:
           CGO_ENABLED: "0"
           GOOS: linux
@@ -220,7 +240,7 @@ jobs:
         run: |
           mkdir -p "$GITHUB_WORKSPACE/stage/jni/${{ matrix.abi }}"
           go build -trimpath \
-            -ldflags "-s -w -buildid= -X github.com/armanlife/arman-vpn-client/core/internal/version.Current=1.0.22" \
+            -ldflags "-s -w -buildid= -X github.com/clubapp8/ClubWizard/internal/version.Current=${FXCORE_VERSION}" \
             -o "$GITHUB_WORKSPACE/stage/jni/${{ matrix.abi }}/libfxcore.so" ./cmd/fxcore
           ls -l "$GITHUB_WORKSPACE/stage/jni/${{ matrix.abi }}"
 

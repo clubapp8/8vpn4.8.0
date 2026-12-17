@@ -72,13 +72,22 @@ class CfCore(private val ctx: Context) : CoreHandle {
     }
 
     companion object {
-        /** The core's file format: {"active": name, "profiles": {name: {host, uuid, clean_ips, fragment, exits, exit}}}. */
+        /** The core's file format: {"active": name, "profiles": {name: {host, uuid, clean_ips, fragment, frag_*, sni, alpn, exits, exit}}}. */
         fun configJson(a: CfAccount, cleanIps: List<String>): String {
             val profile = JSONObject()
                 .put("host", a.host)
                 .put("uuid", a.uuid)
                 .put("clean_ips", JSONArray(cleanIps))
                 .put("fragment", a.fragment)
+            // Optional core settings (P13 fragment tuning, P15 SNI/ALPN). Left out when empty so the core keeps its defaults.
+            if (a.fragLen.size == 2) profile.put("frag_len", JSONArray(a.fragLen))
+            if (a.fragInterval.size == 2) profile.put("frag_interval", JSONArray(a.fragInterval))
+            if (a.fragMode.isNotEmpty()) profile.put("frag_mode", a.fragMode)
+            if (a.sni.isNotEmpty()) profile.put("sni", a.sni)
+            if (a.alpn.isNotEmpty()) profile.put("alpn", JSONArray(a.alpn))
+            // Optional performance settings (P16): left out while off so the core keeps its defaults.
+            if (a.keepalive > 0) profile.put("keepalive", a.keepalive)
+            if (a.warm > 0) profile.put("warm", a.warm)
             if (a.proxyIp.isNotEmpty()) profile.put("exits", JSONObject().put("custom", a.proxyIp)).put("exit", "custom")
             return JSONObject().put("active", a.name).put("profiles", JSONObject().put(a.name, profile)).toString()
         }

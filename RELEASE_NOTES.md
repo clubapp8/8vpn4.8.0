@@ -1,3 +1,23 @@
+## 8 VPN 9.9
+
+### Clubflare: much more complete
+- **Update Worker**: uploads the new Worker over the same one (same address and UUID). Deploying no longer leaves a new Worker behind each time. **If you deployed with 9.8, press Update Worker once.**
+- **Delete the Worker** from Cloudflare, and **Find old Workers** left by earlier builds (only names of the form `cf-` + 8 hex digits; asks before deleting).
+- **Create API token** button now pre-selects only what the app needs (*Workers Scripts: Edit*, *Account Analytics: Read*).
+- **Check today's usage**: requests so far today against the free 100,000-a-day limit, with a warning near the limit.
+- **Custom domain** for the Worker, for networks where workers.dev is blocked (the domain must already be a zone in your Cloudflare account; needs *Zone: Read* and *DNS: Edit* on the token).
+- **Reach Cloudflare's API through ECH**: a switch for when api.cloudflare.com is blocked by name. Needs the new core.
+- **Scan for clean IPs**: tests random addresses from Cloudflare's official ranges through your Worker and adds the 10 fastest to the list.
+- **Fragment tuning** (size and delay ranges, optional cut inside the server name), **several ProxyIPs** and a **cover site** for the Worker, and under *Advanced TLS* a separate **SNI / ALPN**.
+- **New Worker (version 4)**: early data, DNS over HTTPS for port 53, a list of ProxyIPs picked at random, and a cover site for plain web requests. Old Workers keep working.
+- **Core**: remembers the last working IP and races the first three, so a dead first IP no longer delays every connection. Two optional settings, both off by default: **ping an idle tunnel** every N seconds and **keep one connection ready** (a ready connection costs one Worker request).
+
+### Notes
+- Updating a Worker replaces its settings with the ones saved in the app. Settings you typed by hand in the Cloudflare dashboard (ProxyIP list, cover site) are lost unless you enter them in the app first.
+- The new features were written without a build on a device in this release cycle: report anything that fails.
+
+---
+
 ## 8 VPN 9.8
 
 ### New: Clubflare
@@ -17,6 +37,26 @@
 - The clean IP test shows that an IP reaches your Worker from this network right now; it cannot promise the tunnel stays up under filtering.
 - The core's own config file (`clubflare.json`, in the app's private storage) still holds the Worker UUID in plain text, because the core reads it.
 - Clubflare core: <https://github.com/clubapp8/Clubflare>.
+
+---
+
+## 8 VPN 9.9 (فارسی)
+
+### Clubflare: خیلی کامل‌تر
+- **به‌روزرسانی Worker**: Worker جدید را روی همان Worker قبلی آپلود می‌کند (همان آدرس و UUID). دیگر هر بار یک Worker اضافه باقی نمی‌ماند. **اگر با ۹.۸ ساخته‌اید، یک بار «به‌روزرسانی Worker» را بزنید.**
+- **حذف Worker** از Cloudflare و **پیدا کردن Workerهای قدیمی** نسخه‌های پیشین (فقط نام‌هایی به شکل `cf-` و ۸ رقم هگز؛ قبل از حذف تأیید می‌گیرد).
+- دکمه‌ی **ساخت API Token** حالا فقط دسترسی‌های لازم را از پیش انتخاب می‌کند (*Workers Scripts: Edit* و *Account Analytics: Read*).
+- **بررسی مصرف امروز**: درخواست‌های امروز در برابر سقف رایگان ۱۰۰٬۰۰۰ در روز، با هشدار نزدیک سقف.
+- **دامنه‌ی شخصی** برای Worker، برای شبکه‌هایی که workers.dev بسته است (دامنه باید قبلاً Zone همین اکانت باشد؛ توکن *Zone: Read* و *DNS: Edit* می‌خواهد).
+- **رسیدن به API کلادفلر از مسیر ECH**: سوئیچی برای وقتی که api.cloudflare.com با نامش بسته است. به هسته‌ی جدید نیاز دارد.
+- **اسکن IP تمیز**: آدرس‌های تصادفی از رنج‌های رسمی Cloudflare را از طریق Worker شما امتحان می‌کند و ۱۰ تای سریع‌تر را به فهرست می‌افزاید.
+- **تنظیم فرگمنت** (بازه‌ی اندازه و فاصله، برش اختیاری وسط نام سرور)، **چند ProxyIP** و **سایت پوششی** برای Worker، و در *TLS پیشرفته* **SNI / ALPN** جدا.
+- **Worker جدید (نسخه‌ی ۴)**: early data، DNS روی HTTPS برای پورت ۵۳، فهرست ProxyIP با انتخاب تصادفی و سایت پوششی برای درخواست‌های معمولی وب. Workerهای قدیمی همچنان کار می‌کنند.
+- **هسته**: آخرین IP سالم را به یاد می‌آورد و سه IP اول را همزمان امتحان می‌کند؛ پس IP اول مرده دیگر هر اتصال را کند نمی‌کند. دو گزینه‌ی اختیاری که هر دو پیش‌فرض خاموش‌اند: **پینگ تونل بیکار** هر N ثانیه و **نگه‌داشتن یک اتصال آماده** (اتصال آماده یک درخواست Worker مصرف می‌کند).
+
+### نکته‌ها
+- به‌روزرسانی Worker تنظیماتش را با مقادیر ذخیره‌شده در برنامه جایگزین می‌کند. چیزهایی که دستی در داشبورد Cloudflare گذاشته‌اید (فهرست ProxyIP، سایت پوششی) اگر اول در برنامه وارد نشوند از بین می‌روند.
+- قابلیت‌های جدید در این دوره روی دستگاه بیلد و آزمایش نشده‌اند: هر چیزی که خراب بود گزارش کنید.
 
 ---
 

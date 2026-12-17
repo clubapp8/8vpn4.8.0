@@ -7,7 +7,7 @@
 [![Latest release](https://img.shields.io/github/v/release/clubapp8/8vpn?label=latest%20release&logo=github)](https://github.com/clubapp8/8vpn/releases/latest)
 [![Telegram](https://img.shields.io/badge/Telegram-@Clubapp8-26A5E4?logo=telegram&logoColor=white)](https://t.me/Clubapp8)
 [![License](https://img.shields.io/badge/license-AGPL--3.0-blue)](LICENSE)
-![Version](https://img.shields.io/badge/version-9.8-brightgreen)
+![Version](https://img.shields.io/badge/version-9.9-brightgreen)
 ![Platform](https://img.shields.io/badge/platform-Android%208%2B-3DDC84?logo=android&logoColor=white)
 ![UI](https://img.shields.io/badge/UI-Jetpack%20Compose-4285F4?logo=jetpackcompose&logoColor=white)
 
@@ -34,7 +34,7 @@ Jetpack Compose, Material 3, dark by default, English and Persian (RTL).
   - **Daily usage chart** per account (or all together, 7 or 30 days), counted from the data left on each account. Light bars drawn on a plain Canvas.
   - **Low-data alert**: a notification when an account passes the percent you choose (default 90%) and when the active account changes. The ongoing notification also shows the data left.
   - **Backup and restore** of the accounts between devices: saved with the system file picker and locked with a password you choose (AES-256-GCM).
-- **Clubflare** (new in 9.8): a fifth core. It sends your traffic through a Cloudflare Worker in your own free Cloudflare account (sign up at <https://dash.cloudflare.com/sign-up>). Add the account in **Settings → Clubflare** (name, Account ID and an API token made from the template *Edit Cloudflare Workers*), press **Deploy**, and the app uploads the Worker for you.
+- **Clubflare** (new in 9.8, much extended in 9.9): a fifth core. It sends your traffic through a Cloudflare Worker in your own free Cloudflare account (sign up at <https://dash.cloudflare.com/sign-up>). Add the account in **Settings → Clubflare** (name, Account ID and an API token made with the **Create API token** button, which pre-selects only the permissions the app needs), press **Deploy**, and the app uploads the Worker for you. Since 9.9 you can also **Update Worker** (same address and UUID, no new Worker each time), delete it, find and remove old Workers left by earlier builds, check today's request usage against the free 100,000-a-day limit, attach your own domain when workers.dev is blocked, scan Cloudflare ranges for clean IPs, tune the fragment size and delay, set several ProxyIPs, a cover site and a separate SNI/ALPN, and reach Cloudflare's API through ECH when it is blocked. **If you deployed with an older version, press Update Worker once** to get the new Worker (early data, DNS over HTTPS for port 53, ProxyIP list). Updating replaces the Worker's settings with the ones saved in the app, so a ProxyIP list or cover site you typed by hand in the Cloudflare dashboard must be entered in the app first.
   - **Clean IPs**: Cloudflare entry IPs the app connects to (IPv4, IPv6 or `[IPv6]`, optional `:port`). Required on Android, because the core cannot look up the Worker address itself.
   - **Test clean IPs** button: opens a real TLS + WebSocket connection to your Worker through each IP and shows the response time. *Keep working IPs only* drops the dead ones and puts the fastest first.
   - **Fragment the TLS handshake** (on by default) and an optional **ProxyIP exit** for sites that are hosted on Cloudflare.
@@ -93,7 +93,7 @@ Ports: SOCKS5 `1819` (configurable; Clubflare listens on it too), Tor `1820`, Ps
 | **Psiphon** (psiphon-tunnel-core) | Censorship circumvention route | <https://github.com/Psiphon-Labs/psiphon-tunnel-core> | GPL-3.0 |
 | **Tor** | Onion routing route | <https://www.torproject.org> | BSD-3-Clause |
 | **Lyrebird** | Tor pluggable transports (obfs4, webtunnel) | <https://gitlab.torproject.org/tpo/anti-censorship/pluggable-transports/lyrebird> | BSD-3-Clause |
-| **Firefox VPN core** (arman-vpn-client by armanlife, uses Mozilla's servers) | Firefox VPN route | <https://github.com/armanlife/arman-vpn-client> | GPL-3.0 |
+| **Firefox VPN core** (ClubWizard by clubapp8, uses Mozilla's servers) | Firefox VPN route | <https://github.com/clubapp8/ClubWizard> | GPL-3.0 |
 | **Clubflare** (clubapp8) | Clubflare route: SOCKS5 to a Worker in your own Cloudflare account | <https://github.com/clubapp8/Clubflare> | see the repository |
 | **hev-socks5-tunnel** | Fallback TUN → SOCKS5 engine | <https://github.com/heiher/hev-socks5-tunnel> | MIT |
 
@@ -104,11 +104,11 @@ Ports: SOCKS5 `1819` (configurable; Clubflare listens on it too), Tor `1820`, Ps
 - Firefox VPN is an unofficial client. Firefox and Mozilla are trademarks of Mozilla; 8 VPN is not made or endorsed by Mozilla. Use only accounts you are allowed to use and follow Mozilla's terms.
 
 - Aether is AGPL-3.0, so this project is AGPL-3.0 too (see [LICENSE](LICENSE)).
-- The Firefox VPN core (arman-vpn-client by armanlife, GPL-3.0) is downloaded and built from upstream by the workflow; only its small runner (`fxcore/main.go`) is in this repository. It is credited in the app under Settings → Firefox VPN and About.
+- The Firefox VPN core, ClubWizard (GPL-3.0, <https://github.com/clubapp8/ClubWizard>), is downloaded and built from its own repository by the workflow, including its Android runner (`cmd/fxcore`); no part of it is kept in this repository. It is credited in the app under Settings → Firefox VPN and About.
 - Aether's trademark policy asks derivative products to use their own name and branding, so the app is named **8 VPN** and the core is only credited.
 - The Psiphon region list is static; the real set depends on Psiphon's servers.
 - Custom Tor bridges only support obfs4, webtunnel and plain bridges; other transports are skipped.
 - Sharing the proxy lets anyone on the same hotspot or Wi-Fi network use it. Use a strong hotspot password and turn sharing off when you are done.
-- Clubflare needs your own Cloudflare account and follows Cloudflare's terms. The Worker is created in your account and stays there when you remove the account from the app. The API token is used only to create the Worker; the app asks for nothing more than the *Edit Cloudflare Workers* template.
+- Clubflare needs your own Cloudflare account and follows Cloudflare's terms. The Worker is created in your account and stays there when you remove the account from the app. The API token is used only to manage the Worker. The token button asks for *Workers Scripts: Edit* and *Account Analytics: Read* (usage check); the custom-domain button adds *Zone: Read* and *DNS: Edit*, and only if you use that feature.
 - The Clubflare core is downloaded and built from <https://github.com/clubapp8/Clubflare> by the workflow (`clubflare_repo` and `clubflare_ref` inputs). The Worker uploaded by the app is `app/src/main/assets/clubflare-worker.js`, a copy of the Worker in that repository: keep the two in sync.
 - The clean IP test shows that an IP reaches your Worker from this network now. It cannot promise that the tunnel stays up under filtering.

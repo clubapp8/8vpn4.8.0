@@ -282,6 +282,8 @@ fun FxAccountScreen(back: () -> Unit) {
     val c = MaterialTheme.colorScheme
     var accounts by remember { mutableStateOf<List<FxAccountInfo>?>(Fx.cachedAccounts.value) }
     var threshold by remember { mutableFloatStateOf(95f) }
+    var failRemain by remember { mutableStateOf(-1) }
+    var failNext by remember { mutableStateOf("") }
     var loading by remember { mutableStateOf(true) }
     var coreFailed by remember { mutableStateOf(false) }
     var email by rememberSaveable { mutableStateOf("") }
@@ -333,6 +335,8 @@ fun FxAccountScreen(back: () -> Unit) {
             accounts = r.accounts
             Fx.cachedAccounts.value = r.accounts
             threshold = r.thresholdPercent.toFloat().coerceIn(50f, 100f)
+            failRemain = r.remainingToSwitch
+            failNext = r.nextAccount
         }
         Fx.refresh(ctx)
     }
@@ -714,6 +718,8 @@ fun FxAccountScreen(back: () -> Unit) {
                             onValueChangeFinished = { saveThreshold() },
                         )
                         Hint(stringResource(R.string.fx_threshold_note))
+                        if (failRemain >= 0) Hint(stringResource(R.string.fx_failover_left, failRemain))
+                        if (failNext.isNotEmpty()) Hint(stringResource(R.string.fx_failover_next, failNext))
                     }
                 }
             }

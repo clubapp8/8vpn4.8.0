@@ -53,6 +53,25 @@ import org.json.JSONObject
 
 const val CF_SIGNUP_URL = "https://dash.cloudflare.com/sign-up"
 const val CF_TOKENS_URL = "https://dash.cloudflare.com/profile/api-tokens"
+
+/**
+ * Token-creation page with the least permissions this app needs already ticked: Account > Workers Scripts > Edit
+ * (upload / update / delete the Worker and register the workers.dev subdomain) and, since P8, Account Analytics > Read. No DNS, Zone or Pages.
+ * Cloudflare reads `permissionGroupKeys` (JSON array) and `name` from the query string; if a key is ever not
+ * recognised the dashboard just opens the normal form, so the manual steps in [R.string.cf_steps] still apply.
+ * P8 adds Account > Account Analytics > Read (key `account_analytics`, per Cloudflare's token template docs) for the usage counter; it is optional:
+ * a token without it still deploys and connects, only "Check today's usage" says what is missing. P9 (custom domain = Zone/DNS) must extend [perms] again.
+ */
+fun cfTokenCreationUrl(
+    name: String = "8vpn Clubflare",
+    perms: List<Pair<String, String>> = listOf("workers_scripts" to "edit", "account_analytics" to "read"),
+): String {
+    val keys = JSONArray().apply {
+        perms.forEach { (key, type) -> put(JSONObject().put("key", key).put("type", type)) }
+    }.toString()
+    fun enc(v: String) = java.net.URLEncoder.encode(v, "UTF-8").replace("+", "%20")
+    return "$CF_TOKENS_URL?permissionGroupKeys=${enc(keys)}&name=${enc(name)}"
+}
 const val CF_DASH_URL = "https://dash.cloudflare.com/"
 
 /** One Cloudflare account. [host] and [uuid] stay empty until the Worker has been deployed (part 3). */
@@ -68,7 +87,38 @@ data class CfAccount(
     val fragment: Boolean = true,
     /** Fallback exit for sites hosted on Cloudflare (the Worker cannot dial those itself). Empty = none. A hostname or an IP, without a port. */
     val proxyIp: String = "",
-)
+    /** Name of the Worker script on Cloudflare (cf-xxxxxxxx). Empty for accounts saved before 9.9: see [script]. */
+    val scriptName: String = "",
+    /** WORKER_VERSION of the deployed Worker; 0 = unknown (an older Worker). Compared with CfDeploy.bundledVersion to offer an update. */
+    val workerVersion: Int = 0,
+    /** Worker ENV settings (P3b): ProxyIPs picked at random per connection, and a cover site for non-WebSocket requests. They reach the Worker only on deploy/update. */
+    val pips: List<String> = emptyList(),
+    val fb: String = "",
+    /** Core fragment tuning (P13): [min,max] bytes, [min,max] ms, and "first" | "sni". Empty = the core's defaults. */
+    val fragLen: List<Int> = emptyList(),
+    val fragInterval: List<Int> = emptyList(),
+    val fragMode: String = "",
+    /** Core TLS overrides (P15): SNI other than the Worker host, and ALPN list. Empty = the core's defaults (SNI = host, http/1.1). */
+    val sni: String = "",
+    val alpn: List<String> = emptyList(),
+    /** Custom domain (P9): id of the Worker domain on Cloudflare, and the workers.dev host to go back to on detach. Empty = no custom domain ([host] is the workers.dev name). */
+    val domainId: String = "",
+    val devHost: String = "",
+    /** Core performance options (P16): seconds between idle pings (5..120, 0 = off) and ready connections kept (0..2, 0 = off). Both off = the old behavior. */
+    val keepalive: Int = 0,
+    val warm: Int = 0,
+) {
+    /** What every deploy and update writes to the Worker's ENV binding. Uploading replaces all bindings, so these must go with every upload or an update would wipe them. */
+    val workerOptions: CfWorkerOptions get() = CfWorkerOptions(pips, fb)
+
+    /** The Worker's script name: the saved one, or for an older account the first label of [host] (cf-xxxxxxxx.sub.workers.dev) if it is one of ours. */
+    val script: String
+        get() = scriptName.ifEmpty { host.substringBefore('.').takeIf { CfDeploy.isOurScript(it) }.orEmpty() }
+}
+
+/** True when listing "old" Workers cannot mistake a Worker that is still in use for an old one (every deployed account on that Cloudflare account has a known script name). */
+private fun cfScanSafe(a: CfAccount) =
+    CfStore.accounts.value.filter { it.accountId.equals(a.accountId, ignoreCase = true) }.none { it.host.isNotEmpty() && it.script.isEmpty() }
 
 object CfStore {
     private lateinit var prefs: SharedPreferences
@@ -125,10 +175,18 @@ object CfStore {
         val arr = JSONArray()
         _accounts.value.forEach {
             // The API token and the Worker UUID are secrets: they go to disk encrypted (CfVault); everything else is not secret.
-            arr.put(JSONObject().put("name", it.name).put("accountId", it.accountId).put("apiToken", CfVault.seal(it.apiToken)).put("host", it.host).put("uuid", CfVault.seal(it.uuid)).put("cleanIps", JSONArray(it.cleanIps)).put("fragment", it.fragment).put("proxyIp", it.proxyIp))
+            arr.put(JSONObject().put("name", it.name).put("accountId", it.accountId).put("apiToken", CfVault.seal(it.apiToken)).put("host", it.host).put("uuid", CfVault.seal(it.uuid)).put("cleanIps", JSONArray(it.cleanIps)).put("fragment", it.fragment).put("proxyIp", it.proxyIp).put("scriptName", it.scriptName).put("workerVersion", it.workerVersion)
+                .put("pips", JSONArray(it.pips)).put("fb", it.fb).put("fragLen", JSONArray(it.fragLen)).put("fragInterval", JSONArray(it.fragInterval))
+                .put("fragMode", it.fragMode).put("sni", it.sni).put("alpn", JSONArray(it.alpn)).put("domainId", it.domainId).put("devHost", it.devHost).put("keepalive", it.keepalive).put("warm", it.warm))
         }
         prefs.edit().putString("accounts", arr.toString()).putString("active", _active.value).apply()
     }
+
+    private fun strings(o: JSONObject, k: String): List<String> =
+        o.optJSONArray(k)?.let { a -> (0 until a.length()).map { i -> a.optString(i) } } ?: emptyList()
+
+    private fun ints(o: JSONObject, k: String): List<Int> =
+        o.optJSONArray(k)?.let { a -> (0 until a.length()).map { i -> a.optInt(i) } } ?: emptyList()
 
     private fun parse(json: String): List<CfAccount> {
         val arr = JSONArray(json)
@@ -139,10 +197,20 @@ object CfStore {
             if (!CfVault.isSealed(rawToken) || !CfVault.isSealed(rawUuid)) migrate = true
             val uuid = CfVault.open(rawUuid)
             // A UUID that cannot be decrypted (the Keystore key is gone) is useless: forget the host too, so the Deploy button comes back.
-            val host = if (rawUuid.isNotEmpty() && uuid.isEmpty()) "" else o.optString("host")
+            val lost = rawUuid.isNotEmpty() && uuid.isEmpty()
+            val host = if (lost) "" else o.optString("host")
             CfAccount(o.getString("name"), o.getString("accountId"), CfVault.open(rawToken), host, uuid,
                 o.optJSONArray("cleanIps")?.let { a -> (0 until a.length()).map { i -> a.getString(i) } } ?: emptyList(),
-                fragment = o.optBoolean("fragment", true), proxyIp = o.optString("proxyIp"))
+                fragment = o.optBoolean("fragment", true), proxyIp = o.optString("proxyIp"),
+                // Accounts saved before 9.9 have neither field: they read as "" and 0. With the UUID lost the old Worker is forgotten (the orphan search can find it).
+                scriptName = if (lost) "" else o.optString("scriptName"), workerVersion = if (lost) 0 else o.optInt("workerVersion", 0),
+                // Settings added in 9.9 part 20: accounts saved earlier have none of them and read as empty = the old defaults.
+                pips = strings(o, "pips"), fb = o.optString("fb"), fragLen = ints(o, "fragLen"), fragInterval = ints(o, "fragInterval"),
+                fragMode = o.optString("fragMode"), sni = o.optString("sni"), alpn = strings(o, "alpn"),
+                // Custom domain (P9): absent in older saves; forgotten together with the Worker when the UUID is lost.
+                domainId = if (lost) "" else o.optString("domainId"), devHost = if (lost) "" else o.optString("devHost"),
+                // Performance options (P16b): absent in older saves = off.
+                keepalive = o.optInt("keepalive", 0), warm = o.optInt("warm", 0))
         }
     }
 }
@@ -196,17 +264,79 @@ fun CfSettings() {
     var confirmRemove by remember { mutableStateOf<CfAccount?>(null) }
     var deploying by remember { mutableStateOf<String?>(null) }
     var deployError by remember { mutableStateOf<String?>(null) }
+    // Update / delete / old-Worker search: the account name while one of them runs, plus what to show afterwards.
+    var op by remember { mutableStateOf<String?>(null) }
+    var opError by remember { mutableStateOf<String?>(null) }
+    var updatedTo by remember { mutableStateOf<Pair<String, Int>?>(null) }
+    var confirmWorkerDelete by remember { mutableStateOf<CfAccount?>(null) }
+    var oldScan by remember { mutableStateOf<Pair<String, List<String>>?>(null) }
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
+    val latest = remember { CfDeploy.bundledVersion(ctx) }
+    val busy = deploying != null || op != null
+    fun failText(e: Throwable) = e.message ?: e.javaClass.simpleName
     val deploy: (CfAccount) -> Unit = { a ->
-        deploying = a.name; deployError = null
+        deploying = a.name; deployError = null; opError = null; updatedTo = null
         scope.launch {
-            CfDeploy.run(ctx, a)
-                .onSuccess { r -> CfStore.update(a.name) { it.copy(host = r.host, uuid = r.uuid) } }
-                .onFailure { deployError = it.message ?: it.javaClass.simpleName }
+            CfDeploy.deployWorker(ctx, a, null, null, a.workerOptions)
+                .onSuccess { r -> CfStore.update(a.name) { it.copy(host = r.host, uuid = r.uuid, scriptName = r.script, workerVersion = r.workerVersion, domainId = "", devHost = "") } }
+                .onFailure { deployError = failText(it) }
             deploying = null
         }
     }
+    // Overwrites the same script with the same UUID: the saved host (and the person's config) stay valid, no new Worker is made.
+    val update: (CfAccount) -> Unit = { a ->
+        op = a.name; deployError = null; opError = null; updatedTo = null
+        scope.launch {
+            CfDeploy.deployWorker(ctx, a, a.script, a.uuid, a.workerOptions)
+                .onSuccess { r ->
+                    // host is kept as saved (a later custom domain must not be overwritten).
+                    CfStore.update(a.name) { it.copy(scriptName = r.script, workerVersion = r.workerVersion) }
+                    updatedTo = a.name to r.workerVersion
+                }
+                .onFailure { opError = failText(it) }
+            op = null
+        }
+    }
+    val removeWorker: (CfAccount) -> Unit = { a ->
+        op = a.name; deployError = null; opError = null; updatedTo = null
+        scope.launch {
+            // A custom domain is detached first (best effort), so the script is not held by it.
+            if (a.domainId.isNotEmpty()) CfDeploy.detachDomain(a, a.domainId)
+            CfDeploy.deleteWorker(a, a.script)
+                // The account stays; with no host the Deploy button comes back.
+                .onSuccess { CfStore.update(a.name) { it.copy(host = "", uuid = "", scriptName = "", workerVersion = 0, domainId = "", devHost = "") } }
+                .onFailure { opError = failText(it) }
+            op = null
+        }
+    }
+    val scan: (CfAccount) -> Unit = { a ->
+        op = a.name; deployError = null; opError = null; updatedTo = null; oldScan = null
+        // Never list a Worker that any account here still uses (same Cloudflare account, possibly saved under another name).
+        val keep = CfStore.accounts.value.filter { it.accountId.equals(a.accountId, ignoreCase = true) }.map { it.script }.filter { it.isNotEmpty() }.toSet()
+        scope.launch {
+            CfDeploy.listOrphans(a, keep)
+                .onSuccess { oldScan = a.name to it }
+                .onFailure { opError = failText(it) }
+            op = null
+        }
+    }
+    val deleteOld: (CfAccount, List<String>) -> Unit = { a, names ->
+        op = a.name; opError = null
+        scope.launch {
+            var failed: Throwable? = null
+            for (n in names) {
+                val r = CfDeploy.deleteWorker(a, n)
+                if (r.isFailure) { failed = r.exceptionOrNull(); break }
+            }
+            failed?.let { opError = failText(it) }
+            oldScan = null
+            op = null
+        }
+    }
+
+    // P11: reach Cloudflare's API through the ECH gateway; suggested when an error looks like "cannot connect".
+    CfEchRow(listOfNotNull(deployError, opError))
 
     if (accounts.isEmpty()) {
         Hint(stringResource(R.string.cf_intro))
@@ -260,6 +390,14 @@ fun CfSettings() {
                         }
                     }
                 }
+
+                // P19: scan Cloudflare's official ranges and add the fastest IPs to the list above.
+                CfScanSection(a.host) { found ->
+                    val merged = cfMergeIps(found, good)
+                    ips = merged.joinToString(", ")
+                    results = null
+                    CfStore.update(a.name) { acc -> acc.copy(cleanIps = merged) }
+                }
             }
             Hint(stringResource(R.string.cf_clean_ips_note))
             SwitchRow(stringResource(R.string.cf_fragment), a.fragment) { v -> CfStore.update(a.name) { acc -> acc.copy(fragment = v) } }
@@ -275,6 +413,36 @@ fun CfSettings() {
                 if (!ok) Hint(stringResource(R.string.cf_exit_invalid), error = true)
             }
             Hint(stringResource(R.string.cf_exit_note))
+            // P20b: fragment tuning, Worker ProxyIPs / cover site, advanced TLS (CfTuneUi.kt).
+            CfTuneSection(a)
+
+            // Worker management: update in place, delete, and find Workers left over by older deploys.
+            if (a.host.isNotEmpty()) {
+                if (a.script.isEmpty()) {
+                    Hint(stringResource(R.string.cf_worker_unknown))
+                } else {
+                    val outdated = a.workerVersion < latest
+                    val ver = if (a.workerVersion == 0) "?" else a.workerVersion.toString()
+                    if (outdated) Hint(stringResource(R.string.cf_worker_outdated, ver, latest.toString()))
+                    else Hint(stringResource(R.string.cf_worker_current, ver))
+                    ActionRow(
+                        Ico.REFRESH, stringResource(if (op == a.name) R.string.cf_updating else R.string.cf_update_worker),
+                        enabled = !busy && a.uuid.isNotEmpty()
+                    ) { update(a) }
+                    updatedTo?.takeIf { it.first == a.name }?.let { Hint(stringResource(R.string.cf_updated, it.second)) }
+                    // P9: custom domain for when workers.dev is blocked.
+                    CfDomainSection(a, busy)
+                    ActionRow(Ico.TRASH, stringResource(R.string.cf_delete_worker), enabled = !busy, danger = true) { confirmWorkerDelete = a }
+                }
+            }
+            // P8: today's request count against the free plan's daily limit (needs Account Analytics: Read on the token).
+            if (a.host.isNotEmpty()) CfUsageSection(a)
+            if (cfScanSafe(a)) {
+                ActionRow(Ico.LOGS, stringResource(R.string.cf_find_old), enabled = !busy) { scan(a) }
+                Hint(stringResource(R.string.cf_old_note))
+                oldScan?.takeIf { it.first == a.name && it.second.isEmpty() }?.let { Hint(stringResource(R.string.cf_old_none)) }
+            }
+            opError?.let { Hint(stringResource(R.string.cf_op_failed, it), error = true) }
             Hint(stringResource(R.string.cf_apply_note))
         }
     }
@@ -282,6 +450,27 @@ fun CfSettings() {
     Hint(stringResource(R.string.cf_engine_note))
 
     if (adding) CfAddDialog { adding = false }
+    confirmWorkerDelete?.let { a ->
+        AlertDialog(
+            onDismissRequest = { confirmWorkerDelete = null },
+            title = { Text(stringResource(R.string.cf_delete_worker_title, a.name)) },
+            text = { Text(stringResource(R.string.cf_delete_worker_text, a.script)) },
+            confirmButton = { TextButton({ confirmWorkerDelete = null; removeWorker(a) }) { Text(stringResource(R.string.cf_delete), color = MaterialTheme.colorScheme.error) } },
+            dismissButton = { TextButton({ confirmWorkerDelete = null }) { Text(stringResource(R.string.cancel)) } },
+        )
+    }
+    oldScan?.let { (accName, names) ->
+        val a = accounts.firstOrNull { it.name == accName }
+        if (a != null && names.isNotEmpty()) {
+            AlertDialog(
+                onDismissRequest = { oldScan = null },
+                title = { Text(stringResource(R.string.cf_old_title, names.size)) },
+                text = { Text(stringResource(R.string.cf_old_text, names.joinToString("\n"))) },
+                confirmButton = { TextButton({ deleteOld(a, names) }) { Text(stringResource(R.string.cf_delete), color = MaterialTheme.colorScheme.error) } },
+                dismissButton = { TextButton({ oldScan = null }) { Text(stringResource(R.string.cancel)) } },
+            )
+        }
+    }
     confirmRemove?.let { a ->
         AlertDialog(
             onDismissRequest = { confirmRemove = null },
@@ -332,7 +521,7 @@ private fun CfAccountItem(a: CfAccount, selected: Boolean, busy: Boolean, onSele
 // ───────────────────────── Add account ─────────────────────────
 
 @Composable
-private fun CfAddDialog(onClose: () -> Unit) {
+fun CfAddDialog(onClose: () -> Unit) {
     var name by rememberSaveable { mutableStateOf("") }
     var accountId by rememberSaveable { mutableStateOf("") }
     var token by remember { mutableStateOf("") }  // not saveable: keep the secret out of saved instance state
@@ -366,14 +555,14 @@ private fun CfAddDialog(onClose: () -> Unit) {
     )
 }
 
-/** Cloudflare pages the person needs: sign up, the account ID, and the API token (template "Edit Cloudflare Workers"). */
+/** Cloudflare pages the person needs: sign up, the account ID, and the API token (link pre-selects only "Workers Scripts: Edit"). */
 @Composable
 fun CfLinks() {
     val uri = LocalUriHandler.current
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         CfUrlButton(stringResource(R.string.cf_link_signup), "dash.cloudflare.com/sign-up") { uri.openUri(CF_SIGNUP_URL) }
         CfUrlButton(stringResource(R.string.cf_link_dash), "dash.cloudflare.com") { uri.openUri(CF_DASH_URL) }
-        CfUrlButton(stringResource(R.string.cf_link_token), "dash.cloudflare.com/profile/api-tokens") { uri.openUri(CF_TOKENS_URL) }
+        CfUrlButton(stringResource(R.string.cf_link_token), "dash.cloudflare.com/profile/api-tokens") { uri.openUri(cfTokenCreationUrl()) }
     }
 }
 

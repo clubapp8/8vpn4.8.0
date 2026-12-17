@@ -48,6 +48,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -106,6 +107,8 @@ fun HomeScreen(openSettings: () -> Unit, openLogs: () -> Unit, openFxAccount: ()
     var testing by remember { mutableStateOf(false) }
     val fxHas by Fx.hasAccount.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { Fx.refresh(ctx) }
+    val cfAccounts by CfStore.accounts.collectAsStateWithLifecycle()
+    var cfAdd by rememberSaveable { mutableStateOf(false) }
 
     // The result goes into the Ping box of the stats card above; no separate text next to the button.
     fun runPing() {
@@ -129,6 +132,9 @@ fun HomeScreen(openSettings: () -> Unit, openLogs: () -> Unit, openFxAccount: ()
         if (idle && s.route.usesFirefox && !fxHas) {
             // Firefox VPN needs a Firefox Account: send the person to sign in or create one.
             openFxAccount()
+        } else if (idle && s.route.usesClubflare && cfAccounts.isEmpty()) {
+            // Clubflare needs a Cloudflare account: open the add dialog right here.
+            cfAdd = true
         } else if (idle) {
             val i = if (s.vpnMode) VpnService.prepare(ctx) else null
             if (i != null) vpnLauncher.launch(i) else TunnelService.start(ctx)
@@ -289,6 +295,13 @@ fun HomeScreen(openSettings: () -> Unit, openLogs: () -> Unit, openFxAccount: ()
             FxNoAccountCard(openFxAccount)
         }
 
+        // ---- Clubflare needs a Cloudflare account: say so, with the links and an add button
+        if (s.route.usesClubflare && cfAccounts.isEmpty()) {
+            Spacer(Modifier.height(14.dp))
+            CfNoAccountCard { cfAdd = true }
+        }
+        if (cfAdd) CfAddDialog { cfAdd = false }
+
         // ---- Connection setup: mode, core, collapsible options
         Spacer(Modifier.height(14.dp))
         AppCard(Modifier.animateContentSize()) {
@@ -338,9 +351,10 @@ fun HomeScreen(openSettings: () -> Unit, openLogs: () -> Unit, openFxAccount: ()
                 // (Mozilla is filtered on many networks, so the account is made while another core is on).
                 // It shows when Firefox is the route, or when the person taps the Firefox tab.
                 if (!idle && (s.route.usesFirefox || fxPeek)) FxAccountRow(openFxAccount)
+                if (!idle && s.route.usesClubflare) ActionRow(Ico.LOCK, stringResource(R.string.cf_add_account)) { cfAdd = true }
                 if (panelShown) {
                     Column(Modifier.padding(horizontal = 2.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        FamilyPanel(s.route.family, s, idle, openFxAccount)
+                        FamilyPanel(s.route.family, s, idle, openFxAccount) { cfAdd = true }
                     }
                 }
             }
@@ -383,7 +397,7 @@ private fun Stat(ico: Ico, label: String, value: String, modifier: Modifier = Mo
 }
 
 @Composable
-private fun FamilyPanel(fam: Family, s: Settings, enabled: Boolean, openFxAccount: () -> Unit) {
+private fun FamilyPanel(fam: Family, s: Settings, enabled: Boolean, openFxAccount: () -> Unit, openCfAdd: () -> Unit) {
     var regionDialog by remember { mutableStateOf(false) }
     when (fam) {
         Family.AETHER -> {
@@ -448,6 +462,11 @@ private fun FamilyPanel(fam: Family, s: Settings, enabled: Boolean, openFxAccoun
                 error = a == null || a.host.isEmpty()
             )
             if (a != null && a.cleanIps.isEmpty()) Hint(stringResource(R.string.cf_no_clean_ips), error = true)
+            if (a != null && a.host.isEmpty() && enabled) CfHomeDeploy(a)
+            if (accounts.size > 1) {
+                Chips(accounts.map { it.name to it.name }, active.ifEmpty { accounts.first().name }, enabled) { n -> CfStore.setActive(n) }
+            }
+            if (enabled) ActionRow(Ico.LOCK, stringResource(R.string.cf_add_account), onClick = openCfAdd)
             Hint(stringResource(R.string.cf_tcp_only))
         }
     }

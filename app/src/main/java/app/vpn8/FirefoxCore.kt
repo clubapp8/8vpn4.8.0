@@ -276,12 +276,20 @@ class FirefoxCore(private val ctx: Context) : CoreHandle {
     fun pingLocations(): Boolean = call("POST", "/locations/ping", JSONObject().put("fresh", true), timeoutMs = 150_000)?.ok == true
 
     /** The stored accounts in priority order, and the share of data (percent) after which the next one takes over. */
-    class AccountList(val accounts: List<FxAccountInfo>, val thresholdPercent: Double)
+    class AccountList(
+        val accounts: List<FxAccountInfo>, val thresholdPercent: Double,
+        /** From ClubWizard's `failover` object (absent on older cores): data left before the switch (percent, -1 = unknown) and the next account's e-mail. */
+        val remainingToSwitch: Int = -1, val nextAccount: String = "",
+    )
 
     fun accountList(): AccountList? {
         val r = call("GET", "/accounts")?.takeIf { it.ok }?.json() ?: return null
         val threshold = r.optDouble("switch_threshold_percent", 95.0)
-        val arr = r.optJSONArray("accounts") ?: return AccountList(emptyList(), threshold)
+        // ClubWizard adds `failover` to /status; best effort, an older core simply has none.
+        val fo = status()?.optJSONObject("failover")
+        val remain = if (fo != null && fo.has("active_remaining_to_threshold_percent")) fo.optDouble("active_remaining_to_threshold_percent", -1.0).toInt() else -1
+        val next = fo?.optJSONObject("next")?.optString("name").orEmpty()
+        val arr = r.optJSONArray("accounts") ?: return AccountList(emptyList(), threshold, remain, next)
         val list = (0 until arr.length()).mapNotNull { i ->
             val o = arr.optJSONObject(i) ?: return@mapNotNull null
             FxAccountInfo(
@@ -295,7 +303,7 @@ class FirefoxCore(private val ctx: Context) : CoreHandle {
                 hasPassword = o.optBoolean("has_password"),
             )
         }
-        return AccountList(list, threshold)
+        return AccountList(list, threshold, remain, next)
     }
 
     fun accounts(): List<FxAccountInfo>? = accountList()?.accounts

@@ -54,7 +54,8 @@ object CfIpTest {
         entries.map { e -> async(Dispatchers.IO) { gate.withPermit { probe(workerHost, e) } } }.awaitAll()
     }
 
-    private fun probe(host: String, entry: String): CfIpResult {
+    /** One TLS + WebSocket-upgrade probe (blocking). [CfScanner] (P18) reuses it. */
+    internal fun probe(host: String, entry: String): CfIpResult {
         val (ip, port) = parse(entry)
         val t0 = System.nanoTime()
         var sock: Socket? = null

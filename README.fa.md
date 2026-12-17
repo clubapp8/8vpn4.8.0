@@ -7,7 +7,7 @@
 [![Latest release](https://img.shields.io/github/v/release/clubapp8/8vpn?label=latest%20release&logo=github)](https://github.com/clubapp8/8vpn/releases/latest)
 [![Telegram](https://img.shields.io/badge/Telegram-@Clubapp8-26A5E4?logo=telegram&logoColor=white)](https://t.me/Clubapp8)
 [![License](https://img.shields.io/badge/license-AGPL--3.0-blue)](LICENSE)
-![Version](https://img.shields.io/badge/version-9.8-brightgreen)
+![Version](https://img.shields.io/badge/version-9.9-brightgreen)
 ![Platform](https://img.shields.io/badge/platform-Android%208%2B-3DDC84?logo=android&logoColor=white)
 ![UI](https://img.shields.io/badge/UI-Jetpack%20Compose-4285F4?logo=jetpackcompose&logoColor=white)
 
@@ -36,7 +36,7 @@
   - **نمودار مصرف روزانه** برای هر اکانت (یا همه با هم، ۷ یا ۳۰ روز)، بر اساس دیتای باقی‌مانده‌ی هر اکانت. میله‌های روشن که روی یک Canvas ساده کشیده می‌شوند.
   - **هشدار کم‌شدن دیتا**: وقتی مصرف یک اکانت از درصد انتخابی شما (پیش‌فرض ۹۰٪) بگذرد و وقتی اکانت فعال عوض شود، اعلان می‌آید. اعلان دائمی هم دیتای باقی‌مانده را نشان می‌دهد.
   - **پشتیبان‌گیری و بازیابی** اکانت‌ها بین دستگاه‌ها: با انتخابگر فایل سیستم ذخیره می‌شود و با رمزی که خودتان می‌گذارید قفل است (AES-256-GCM).
-- **Clubflare** (جدید در ۹.۸): هسته‌ی پنجم. ترافیک شما را از طریق یک Worker در اکانت رایگان Cloudflare خودتان عبور می‌دهد (ثبت‌نام: <https://dash.cloudflare.com/sign-up>). اکانت را در **تنظیمات ← Clubflare** اضافه کنید (نام، Account ID و یک API Token با قالب *Edit Cloudflare Workers*)، دکمه‌ی **ساخت Worker** را بزنید و برنامه خودش Worker را آپلود می‌کند.
+- **Clubflare** (جدید در ۹.۸، در ۹.۹ بسیار کامل‌تر شد): هسته‌ی پنجم. ترافیک شما را از طریق یک Worker در اکانت رایگان Cloudflare خودتان عبور می‌دهد (ثبت‌نام: <https://dash.cloudflare.com/sign-up>). اکانت را در **تنظیمات ← Clubflare** اضافه کنید (نام، Account ID و یک API Token که با دکمه‌ی **ساخت API Token** ساخته می‌شود و فقط دسترسی‌های لازم را از پیش انتخاب می‌کند)، دکمه‌ی **ساخت Worker** را بزنید و برنامه خودش Worker را آپلود می‌کند. از ۹.۹ می‌توانید Worker را **به‌روزرسانی** کنید (همان آدرس و UUID، بدون ساختن Worker جدید)، حذفش کنید، Workerهای قدیمی نسخه‌های پیشین را پیدا و پاک کنید، مصرف امروز را با سقف رایگان ۱۰۰٬۰۰۰ درخواست در روز مقایسه کنید، وقتی workers.dev بسته است دامنه‌ی شخصی وصل کنید، رنج‌های Cloudflare را برای IP تمیز اسکن کنید، اندازه و فاصله‌ی فرگمنت را تنظیم کنید، چند ProxyIP، سایت پوششی و SNI/ALPN جدا بگذارید، و وقتی API کلادفلر بسته است از مسیر ECH به آن برسید. **اگر با نسخه‌ی قدیمی‌تر ساخته‌اید، یک بار «به‌روزرسانی Worker» را بزنید** تا Worker جدید (early data، DNS روی HTTPS برای پورت ۵۳، فهرست ProxyIP) را بگیرید. به‌روزرسانی تنظیمات Worker را با مقادیر ذخیره‌شده در برنامه جایگزین می‌کند؛ پس فهرست ProxyIP یا سایت پوششی که دستی در داشبورد Cloudflare گذاشته‌اید باید اول در برنامه وارد شود.
   - **IP تمیز**: آی‌پی‌های ورودی Cloudflare که برنامه به آن‌ها وصل می‌شود (IPv4، IPv6 یا `[IPv6]` با `:پورت` اختیاری). در اندروید لازم است، چون هسته نمی‌تواند آدرس Worker را خودش پیدا کند.
   - دکمه‌ی **تست IPهای تمیز**: با هر IP یک اتصال واقعی TLS + WebSocket به Worker شما باز می‌کند و زمان پاسخ را نشان می‌دهد. گزینه‌ی *فقط IPهای سالم بماند* IPهای خراب را حذف می‌کند و سریع‌ترین را اول می‌گذارد.
   - **تکه‌تکه کردن دست‌دهی TLS** (پیش‌فرض روشن) و **خروجی ProxyIP** اختیاری برای سایت‌هایی که روی Cloudflare هستند.
@@ -103,7 +103,7 @@
 | **Psiphon** (psiphon-tunnel-core) | مسیر عبور از فیلترینگ | <https://github.com/Psiphon-Labs/psiphon-tunnel-core> | GPL-3.0 |
 | **Tor** | مسیر روتینگ پیازی | <https://www.torproject.org> | BSD-3-Clause |
 | **Lyrebird** | پلاگین‌های ترنسپورت Tor (obfs4 و webtunnel) | <https://gitlab.torproject.org/tpo/anti-censorship/pluggable-transports/lyrebird> | BSD-3-Clause |
-| **هسته‌ی Firefox VPN** (arman-vpn-client از armanlife، با سرورهای Mozilla) | مسیر Firefox VPN | <https://github.com/armanlife/arman-vpn-client> | GPL-3.0 |
+| **هسته‌ی Firefox VPN** (ClubWizard از clubapp8، با سرورهای Mozilla) | مسیر Firefox VPN | <https://github.com/clubapp8/ClubWizard> | GPL-3.0 |
 | **Clubflare** (clubapp8) | مسیر Clubflare: SOCKS5 به یک Worker در اکانت Cloudflare خودتان | <https://github.com/clubapp8/Clubflare> | به مخزن مراجعه کنید |
 | **hev-socks5-tunnel** | موتور جایگزین TUN به SOCKS5 | <https://github.com/heiher/hev-socks5-tunnel> | MIT |
 
@@ -113,13 +113,13 @@
 
 - Firefox VPN یک کلاینت غیررسمی است. Firefox و Mozilla علامت تجاری Mozilla هستند و 8 VPN را Mozilla نساخته و تأیید نکرده است. فقط از اکانت‌هایی استفاده کنید که اجازه‌ی استفاده از آن‌ها را دارید و از شرایط Mozilla پیروی کنید.
 - Aether مجوز AGPL-3.0 دارد، پس این پروژه هم AGPL-3.0 است (فایل [LICENSE](LICENSE)).
-- هسته‌ی Firefox VPN (arman-vpn-client از armanlife، GPL-3.0) را workflow از مخزن اصلی دانلود و بیلد می‌کند؛ فقط اجراکننده‌ی کوچک آن (`fxcore/main.go`) در این مخزن است. در برنامه، در تنظیمات ← Firefox VPN و About از آن یاد شده است.
+- هسته‌ی Firefox VPN یعنی ClubWizard (GPL-3.0، <https://github.com/clubapp8/ClubWizard>) را workflow از مخزن خودش دانلود و بیلد می‌کند (از جمله اجراکننده‌ی اندروید `cmd/fxcore`)؛ هیچ بخشی از کد هسته در این مخزن نیست. در برنامه، در تنظیمات ← Firefox VPN و About از آن یاد شده است.
 - سیاست علامت تجاری Aether از محصولات مشتق می‌خواهد نام و برند خودشان را داشته باشند؛ برای همین برنامه **8 VPN** نام دارد و از هسته فقط به‌عنوان منبع یاد می‌شود.
 - فهرست مناطق Psiphon ثابت است و مجموعه‌ی واقعی به سرورهای Psiphon بستگی دارد.
 - بریج‌های دلخواه Tor فقط obfs4 و webtunnel و بریج ساده را پشتیبانی می‌کنند؛ بقیه رد می‌شوند.
 - با اشتراک‌گذاری پروکسی، هر کسی روی همان هات‌اسپات یا شبکه‌ی وای‌فای می‌تواند از آن استفاده کند. رمز هات‌اسپات را قوی بگذارید و بعد از کار اشتراک را خاموش کنید.
 
 </div>
-- Clubflare به اکانت Cloudflare خودتان نیاز دارد و از قوانین Cloudflare پیروی می‌کند. Worker در اکانت شما ساخته می‌شود و با حذف اکانت از برنامه روی Cloudflare باقی می‌ماند. API Token فقط برای ساخت Worker استفاده می‌شود و برنامه بیش از قالب *Edit Cloudflare Workers* چیزی نمی‌خواهد.
+- Clubflare به اکانت Cloudflare خودتان نیاز دارد و از قوانین Cloudflare پیروی می‌کند. Worker در اکانت شما ساخته می‌شود و با حذف اکانت از برنامه روی Cloudflare باقی می‌ماند. API Token فقط برای مدیریت Worker استفاده می‌شود. دکمه‌ی ساخت توکن دسترسی *Workers Scripts: Edit* و *Account Analytics: Read* (برای بررسی مصرف) را می‌خواهد؛ دکمه‌ی دامنه‌ی شخصی *Zone: Read* و *DNS: Edit* را هم اضافه می‌کند، آن هم فقط اگر از آن قابلیت استفاده کنید.
 - هسته‌ی Clubflare را workflow از <https://github.com/clubapp8/Clubflare> دانلود و بیلد می‌کند (ورودی‌های `clubflare_repo` و `clubflare_ref`). Worker که برنامه آپلود می‌کند فایل `app/src/main/assets/clubflare-worker.js` است، نسخه‌ی کپی از Worker همان مخزن؛ این دو را هماهنگ نگه دارید.
 - تست IP تمیز نشان می‌دهد یک IP همین الان از این شبکه به Worker شما می‌رسد. نمی‌تواند تضمین کند تونل زیر فیلترینگ پایدار بماند.
