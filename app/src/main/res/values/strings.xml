@@ -384,6 +384,9 @@
     <string name="cf_intro">Clubflare tunnels your traffic through a Cloudflare Worker in your own free Cloudflare account. Create an account, then add it here.</string>
     <string name="cf_noacc_title">You need a Cloudflare account</string>
     <string name="cf_noacc_text">Clubflare runs a small Worker in your own free Cloudflare account. Create an account, then add its Account ID and an API token here.</string>
+    <string name="cf_backup_note">Back up your Clubflare accounts to a file and restore them on another device. The file holds your Cloudflare API tokens and Worker keys, so protect it with a password.</string>
+    <string name="cf_backup_empty">There are no Clubflare accounts to back up.</string>
+    <string name="cf_backup_nopass_warn">Without a password, anyone who gets the file can use your Cloudflare accounts.</string>
     <string name="cf_add_account">Add a Cloudflare account</string>
     <string name="cf_steps">1) Sign up (or log in). 2) Open the dashboard once and copy your Account ID. 3) Tap “Create an API token”: the permissions “Workers Scripts: Edit” and “Account Analytics: Read” are pre-selected (if they are not, add Account → Workers Scripts → Edit yourself; Analytics is optional and only needed for the usage counter), choose your account under Account Resources, then create the token and copy it.</string>
     <string name="cf_link_signup">Create a Cloudflare account</string>

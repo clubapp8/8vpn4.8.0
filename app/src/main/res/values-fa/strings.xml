@@ -375,6 +375,9 @@
     <string name="cf_intro">Clubflare ترافیک شما را از طریق یک Worker در اکانت رایگان Cloudflare خودتان عبور می‌دهد. اول یک اکانت بسازید، بعد همین‌جا اضافه‌اش کنید.</string>
     <string name="cf_noacc_title">به یک اکانت Cloudflare نیاز دارید</string>
     <string name="cf_noacc_text">Clubflare یک Worker کوچک در اکانت رایگان Cloudflare خودتان اجرا می‌کند. اکانت بسازید، بعد Account ID و یک API Token را همین‌جا اضافه کنید.</string>
+    <string name="cf_backup_note">اکانت‌های Clubflare را در یک فایل ذخیره کنید و روی دستگاه دیگر برگردانید. فایل شامل توکن‌های API کلادفلر و کلید Workerهاست، پس آن را با رمز عبور محافظت کنید.</string>
+    <string name="cf_backup_empty">اکانت Clubflare برای بکاپ وجود ندارد.</string>
+    <string name="cf_backup_nopass_warn">بدون رمز عبور، هر کسی که فایل را بگیرد می‌تواند از اکانت‌های Cloudflare شما استفاده کند.</string>
     <string name="cf_add_account">افزودن اکانت Cloudflare</string>
     <string name="cf_steps">۱) ثبت‌نام کنید (یا وارد شوید). ۲) یک بار داشبورد را باز کنید و Account ID را کپی کنید. ۳) روی «ساخت API Token» بزنید: دسترسی‌های «Workers Scripts: Edit» و «Account Analytics: Read» از پیش انتخاب شده‌اند (اگر نبودند، خودتان Account ← Workers Scripts ← Edit را اضافه کنید؛ Analytics اختیاری است و فقط برای شمارنده‌ی مصرف لازم است)، در Account Resources حساب خودتان را انتخاب کنید، توکن را بسازید و کپی کنید.</string>
     <string name="cf_link_signup">ساخت اکانت Cloudflare</string>

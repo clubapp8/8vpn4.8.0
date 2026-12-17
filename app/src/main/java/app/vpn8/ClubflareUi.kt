@@ -154,6 +154,16 @@ object CfStore {
         save()
     }
 
+    /** Takes in the accounts of a backup: same-name accounts are replaced, the rest added. The backup's active account is used only if none is set. */
+    fun restore(list: List<CfAccount>, backupActive: String) {
+        val names = list.map { it.name }.toSet()
+        _accounts.value = _accounts.value.filter { it.name !in names } + list
+        if (_active.value.isEmpty() || _accounts.value.none { it.name == _active.value }) {
+            _active.value = backupActive.takeIf { it in names } ?: _accounts.value.first().name
+        }
+        save()
+    }
+
     fun update(name: String, change: (CfAccount) -> CfAccount) {
         _accounts.value = _accounts.value.map { if (it.name == name) change(it) else it }
         save()
@@ -448,6 +458,7 @@ fun CfSettings() {
     }
     ActionRow(Ico.LOCK, stringResource(R.string.cf_add_account)) { adding = true }
     Hint(stringResource(R.string.cf_engine_note))
+    CfBackupSection()
 
     if (adding) CfAddDialog { adding = false }
     confirmWorkerDelete?.let { a ->
