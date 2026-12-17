@@ -81,8 +81,6 @@ gradle.taskGraph.whenReady {
 }
 
 dependencies {
-    testImplementation("junit:junit:4.13.2")
-    testImplementation("org.json:json:20240303")
     implementation(platform("androidx.compose:compose-bom:2024.12.01"))
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.material3:material3")
@@ -94,4 +92,7 @@ dependencies {
     implementation("androidx.webkit:webkit:1.12.1")
     // sing-box (libbox), built by the "libbox" job of the GitHub workflow into app/libs/libbox.aar.
     implementation(files("libs/libbox.aar"))
+    // JVM unit tests (./gradlew :app:testDebugUnitTest). org.json: Android's own copy is a stub in local JVM tests.
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("org.json:json:20240303")
 }

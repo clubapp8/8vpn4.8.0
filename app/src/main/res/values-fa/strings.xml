@@ -123,12 +123,12 @@
     <string name="app_version">نسخه برنامه</string>
     <string name="core_version">نسخه هسته Aether</string>
     <string name="core_version_fx">نسخه هسته Firefox VPN</string>
-    <string name="fx_core_credit">هسته: ClubWizard (GPL-3.0)</string>
+    <string name="fx_core_credit">هسته: arman-vpn-client از armanlife (GPL-3.0)</string>
     <string name="tunnel_version">نسخه hev-socks5-tunnel</string>
     <string name="github">گیت‌هاب</string>
     <string name="telegram">کانال تلگرام</string>
     <string name="license_title">لایسنس و اعتبارها</string>
-    <string name="license_text">برنامه 8 VPN نرم‌افزار آزاد و تحت لایسنس GNU AGPL-3.0 است.\n\nبر پایه Aether از CluvexStudio (AGPL-3.0)، hev-socks5-tunnel از heiher (MIT)، هسته Psiphon، ترنسپورت Lyrebird و هسته Firefox VPN (ClubWizard از clubapp8، GPL-3.0) ساخته شده است. از همه‌ی این پروژه‌ها سپاسگزاریم.</string>
+    <string name="license_text">برنامه 8 VPN نرم‌افزار آزاد و تحت لایسنس GNU AGPL-3.0 است.\n\nبر پایه Aether از CluvexStudio (AGPL-3.0)، hev-socks5-tunnel از heiher (MIT)، هسته Psiphon، ترنسپورت Lyrebird و هسته Firefox VPN (arman-vpn-client از armanlife، GPL-3.0) ساخته شده است. از همه‌ی این پروژه‌ها سپاسگزاریم.</string>
 
     <string name="notif_channel">وضعیت VPN</string>
     <string name="endpoint">اندپوینت سفارشی</string>
@@ -290,8 +290,6 @@
     <string name="fx_saved">ذخیره شد.</string>
     <string name="fx_threshold_title">رفتن به اکانت بعدی در</string>
     <string name="fx_threshold_value">%1$d%% از حجم مصرف شده</string>
-    <string name="fx_failover_left">اکانت فعال بعد از مصرف %1$d%% دیگر از حجمش عوض می‌شود.</string>
-    <string name="fx_failover_next">اکانت بعدی: %1$s</string>
     <string name="fx_threshold_note">وقتی اکانت فعال این درصد از حجمش را مصرف کرد، اکانت بعدی لیست جایش را می‌گیرد.</string>
     <string name="fx_backup_title">بکاپ</string>
     <string name="fx_backup_note">اکانت‌ها را در یک فایل ذخیره کنید و روی دستگاه دیگر برگردانید. فایل اطلاعات ورود اکانت‌هاست، پس حتماً با رمز محافظتش کنید.</string>
@@ -373,13 +371,8 @@
     <string name="sec_clubflare">Clubflare</string>
     <string name="cf_no_account">هنوز اکانتی اضافه نشده</string>
     <string name="cf_intro">Clubflare ترافیک شما را از طریق یک Worker در اکانت رایگان Cloudflare خودتان عبور می‌دهد. اول یک اکانت بسازید، بعد همین‌جا اضافه‌اش کنید.</string>
-    <string name="cf_noacc_title">به یک اکانت Cloudflare نیاز دارید</string>
-    <string name="cf_noacc_text">Clubflare یک Worker کوچک در اکانت رایگان Cloudflare خودتان اجرا می‌کند. اکانت بسازید، بعد Account ID و یک API Token را همین‌جا اضافه کنید.</string>
-    <string name="cf_backup_note">اکانت‌های Clubflare را در یک فایل ذخیره کنید و روی دستگاه دیگر برگردانید. فایل شامل توکن‌های API کلادفلر و کلید Workerهاست، پس آن را با رمز عبور محافظت کنید.</string>
-    <string name="cf_backup_empty">اکانت Clubflare برای بکاپ وجود ندارد.</string>
-    <string name="cf_backup_nopass_warn">بدون رمز عبور، هر کسی که فایل را بگیرد می‌تواند از اکانت‌های Cloudflare شما استفاده کند.</string>
     <string name="cf_add_account">افزودن اکانت Cloudflare</string>
-    <string name="cf_steps">۱) ثبت‌نام کنید (یا وارد شوید). ۲) یک بار داشبورد را باز کنید و Account ID را کپی کنید. ۳) روی «ساخت API Token» بزنید: دسترسی‌های «Workers Scripts: Edit» و «Account Analytics: Read» از پیش انتخاب شده‌اند (اگر نبودند، خودتان Account ← Workers Scripts ← Edit را اضافه کنید؛ Analytics اختیاری است و فقط برای شمارنده‌ی مصرف لازم است)، در Account Resources حساب خودتان را انتخاب کنید، توکن را بسازید و کپی کنید.</string>
+    <string name="cf_steps">۱) ثبت‌نام کنید (یا وارد شوید). ۲) روی «ساخت API Token» بزنید: دسترسی‌های «Workers Scripts: Edit»، «Account Analytics: Read» و «Account Settings: Read» از پیش انتخاب شده‌اند (اگر نبودند، خودتان Account ← Workers Scripts ← Edit را اضافه کنید؛ دو مورد دیگر اختیاری‌اند: Analytics فقط برای شمارنده‌ی مصرف و Settings فقط برای اینکه برنامه Account ID را پیدا کند)، در Account Resources حساب خودتان را انتخاب کنید، توکن را بسازید و کپی کنید. ۳) توکن را پایین بچسبانید. Account ID اختیاری است: خالی بگذارید تا برنامه از روی توکن پیدا کند؛ اگر نشد، از داشبورد (Workers &amp; Pages، سمت راست) کپی کنید.</string>
     <string name="cf_link_signup">ساخت اکانت Cloudflare</string>
     <string name="cf_link_dash">باز کردن داشبورد (Account ID)</string>
     <string name="cf_link_token">ساخت API Token</string>
@@ -389,6 +382,16 @@
     <string name="cf_name_invalid">فقط ۱ تا ۳۲ حرف انگلیسی، عدد، - یا _ مجاز است.</string>
     <string name="cf_name_taken">اکانتی با این نام از قبل وجود دارد.</string>
     <string name="cf_id_invalid">Account ID باید ۳۲ کاراکتر (۰-۹ و a-f) باشد.</string>
+    <string name="cf_id_optional">اختیاری. خالی بگذارید تا برنامه از روی توکن پیدایش کند.</string>
+    <string name="cf_acc_find">پیدا کردن Account ID از روی توکن</string>
+    <string name="cf_acc_finding">در حال جست‌وجو…</string>
+    <string name="cf_acc_pick">این توکن به چند حساب دسترسی دارد. یکی را انتخاب کنید:</string>
+    <string name="cf_acc_none">این توکن هیچ حساب Cloudflare را نمی‌بیند. موقع ساخت، Account Resources را بررسی کنید، یا Account ID را بچسبانید.</string>
+    <string name="cf_diag_notdeployed">Cloudflare جواب می‌دهد ولی نه مثل Worker شما. احتمالاً Worker وجود ندارد یا آدرس workers.dev آن خاموش است: «به‌روزرسانی Worker» را بزنید (یا دوباره بسازید) و دوباره تست کنید.</string>
+    <string name="cf_diag_filtered">هیچ آی‌پی از مرحله‌ی TLS رد نمی‌شود، پس احتمالاً این شبکه نام workers.dev را مسدود کرده و عوض کردن آی‌پی کمکی نمی‌کند. دامنه‌ی خودتان را وصل کنید (دامنه‌ی شخصی، پایین‌تر) یا شبکه‌ی دیگری امتحان کنید.</string>
+    <string name="cf_diag_filtered_domain">حتی با دامنه‌ی خودتان هیچ آی‌پی از TLS رد نمی‌شود؛ شاید این شبکه آن نام را هم مسدود کرده. آی‌پی‌های دیگر (اسکن)، دامنه‌ی دیگر یا شبکه‌ی دیگر را امتحان کنید.</string>
+    <string name="cf_diag_unreachable">به این آی‌پی‌ها اصلاً وصل نمی‌شود. اینترنت را بررسی کنید (VPNهای دیگر را خاموش کنید) یا با اسکن آی‌پی‌های دیگر را امتحان کنید.</string>
+    <string name="cf_diag_mixed">هیچ‌کدام کار نمی‌کند و خطاها یکسان نیستند. با اسکن دنبال آی‌پی‌های دیگر بگردید؛ اگر چیزی پیدا نشد، Worker را به‌روزرسانی کنید و روی شبکه‌ی دیگری تست کنید.</string>
     <string name="cf_token_note">توکن فقط روی همین گوشی و رمزنگاری‌شده با Android Keystore ذخیره می‌شود و فقط برای ساخت Worker شما استفاده می‌شود.</string>
     <string name="cf_save">ذخیره</string>
     <string name="cf_not_deployed">Worker هنوز ساخته نشده</string>

@@ -61,10 +61,12 @@ const val CF_TOKENS_URL = "https://dash.cloudflare.com/profile/api-tokens"
  * recognised the dashboard just opens the normal form, so the manual steps in [R.string.cf_steps] still apply.
  * P8 adds Account > Account Analytics > Read (key `account_analytics`, per Cloudflare's token template docs) for the usage counter; it is optional:
  * a token without it still deploys and connects, only "Check today's usage" says what is missing. P9 (custom domain = Zone/DNS) must extend [perms] again.
+ * P23 adds Account > Account Settings > Read (key `account_settings`, not verified against the dashboard) so the app can find the Account ID
+ * from the token alone (GET /accounts); optional too: without it the person pastes the Account ID as before.
  */
 fun cfTokenCreationUrl(
     name: String = "8vpn Clubflare",
-    perms: List<Pair<String, String>> = listOf("workers_scripts" to "edit", "account_analytics" to "read"),
+    perms: List<Pair<String, String>> = listOf("workers_scripts" to "edit", "account_analytics" to "read", "account_settings" to "read"),
 ): String {
     val keys = JSONArray().apply {
         perms.forEach { (key, type) -> put(JSONObject().put("key", key).put("type", type)) }
@@ -151,16 +153,6 @@ object CfStore {
     fun put(a: CfAccount) {
         _accounts.value = _accounts.value.filter { it.name != a.name } + a
         if (_active.value.isEmpty()) _active.value = a.name
-        save()
-    }
-
-    /** Takes in the accounts of a backup: same-name accounts are replaced, the rest added. The backup's active account is used only if none is set. */
-    fun restore(list: List<CfAccount>, backupActive: String) {
-        val names = list.map { it.name }.toSet()
-        _accounts.value = _accounts.value.filter { it.name !in names } + list
-        if (_active.value.isEmpty() || _accounts.value.none { it.name == _active.value }) {
-            _active.value = backupActive.takeIf { it in names } ?: _accounts.value.first().name
-        }
         save()
     }
 
@@ -390,6 +382,8 @@ fun CfSettings() {
                     rs.forEach { r -> Hint(cfResultText(r), error = !r.ok) }
                     val working = rs.filter { it.ok }.sortedBy { it.ms }
                     Hint(stringResource(R.string.cf_test_summary, working.size, rs.size), error = working.isEmpty())
+                    // P23: one line on the likely cause (and what to try) when nothing works.
+                    cfDiagnosisText(CfDiagnose.of(rs), a.domainId.isNotEmpty())?.let { Hint(it, error = true) }
                     // Offered only when it would change something: drop the dead IPs and/or put the fastest first.
                     if (working.isNotEmpty() && working.map { it.entry } != good) {
                         ActionRow(Ico.CHECK, stringResource(R.string.cf_test_keep)) {
@@ -458,7 +452,6 @@ fun CfSettings() {
     }
     ActionRow(Ico.LOCK, stringResource(R.string.cf_add_account)) { adding = true }
     Hint(stringResource(R.string.cf_engine_note))
-    CfBackupSection()
 
     if (adding) CfAddDialog { adding = false }
     confirmWorkerDelete?.let { a ->
@@ -504,6 +497,16 @@ private fun cfResultText(r: CfIpResult): String = when (r.kind) {
     CfTestKind.OTHER -> stringResource(R.string.cf_t_other, r.entry)
 }
 
+/** The advice for a failed run (null when nothing is wrong). [customDomain]: the Worker is reached through the person's own domain, not workers.dev. */
+@Composable
+private fun cfDiagnosisText(d: CfDiagnosis, customDomain: Boolean): String? = when (d) {
+    CfDiagnosis.NONE, CfDiagnosis.OK, CfDiagnosis.SOME_OK -> null
+    CfDiagnosis.NOT_DEPLOYED -> stringResource(R.string.cf_diag_notdeployed)
+    CfDiagnosis.FILTERED -> stringResource(if (customDomain) R.string.cf_diag_filtered_domain else R.string.cf_diag_filtered)
+    CfDiagnosis.UNREACHABLE -> stringResource(R.string.cf_diag_unreachable)
+    CfDiagnosis.MIXED -> stringResource(R.string.cf_diag_mixed)
+}
+
 @Composable
 private fun CfAccountItem(a: CfAccount, selected: Boolean, busy: Boolean, onSelect: () -> Unit, onDeploy: () -> Unit, onDelete: () -> Unit) {
     val c = MaterialTheme.colorScheme
@@ -532,14 +535,42 @@ private fun CfAccountItem(a: CfAccount, selected: Boolean, busy: Boolean, onSele
 // ───────────────────────── Add account ─────────────────────────
 
 @Composable
-fun CfAddDialog(onClose: () -> Unit) {
+private fun CfAddDialog(onClose: () -> Unit) {
     var name by rememberSaveable { mutableStateOf("") }
     var accountId by rememberSaveable { mutableStateOf("") }
     var token by remember { mutableStateOf("") }  // not saveable: keep the secret out of saved instance state
+    // P23: the Account ID is optional. Empty, it is found from the token (GET /accounts): the only account is used,
+    // several are offered to pick from, none or a refusal shows the reason and the person pastes the ID as before.
+    var looking by remember { mutableStateOf(false) }
+    var lookupError by remember { mutableStateOf<String?>(null) }
+    var choices by remember { mutableStateOf<List<CfAccountInfo>>(emptyList()) }
+    val scope = rememberCoroutineScope()
+    val noAccount = stringResource(R.string.cf_acc_none)
     val taken = CfStore.accounts.value.any { it.name == name }
     val nameOk = name.isEmpty() || (CfStore.validName(name) && !taken)
     val idOk = accountId.isEmpty() || CfStore.validAccountId(accountId.trim())
-    val canSave = name.isNotEmpty() && nameOk && CfStore.validAccountId(accountId.trim()) && token.trim().length >= 20
+    val tokenOk = token.trim().length >= 20
+    val canSave = name.isNotEmpty() && nameOk && idOk && tokenOk && !looking
+
+    /** Looks the account up from the token; with [save] a single hit is saved at once. */
+    fun lookup(save: Boolean) {
+        looking = true; lookupError = null; choices = emptyList()
+        scope.launch {
+            CfDeploy.listAccounts(token.trim())
+                .onSuccess { list ->
+                    when (list.size) {
+                        0 -> lookupError = noAccount
+                        1 -> {
+                            accountId = list[0].id
+                            if (save) { CfStore.put(CfAccount(name, list[0].id, token.trim())); onClose() }
+                        }
+                        else -> choices = list
+                    }
+                }
+                .onFailure { lookupError = it.message.orEmpty().ifEmpty { noAccount } }
+            looking = false
+        }
+    }
 
     AlertDialog(
         onDismissRequest = onClose,
@@ -550,16 +581,26 @@ fun CfAddDialog(onClose: () -> Unit) {
                 CfLinks()
                 TextRow(stringResource(R.string.cf_acc_name), name, "home", isError = !nameOk) { name = it.trim() }
                 if (!nameOk) Hint(stringResource(if (taken) R.string.cf_name_taken else R.string.cf_name_invalid), error = true)
-                TextRow(stringResource(R.string.cf_acc_id), accountId, "32 hex", isError = !idOk) { accountId = it.trim() }
-                if (!idOk) Hint(stringResource(R.string.cf_id_invalid), error = true)
-                TextRow(stringResource(R.string.cf_acc_token), token, "", password = true) { token = it.trim() }
+                TextRow(stringResource(R.string.cf_acc_token), token, "", password = true) { token = it.trim(); lookupError = null }
                 Hint(stringResource(R.string.cf_token_note))
+                TextRow(stringResource(R.string.cf_acc_id), accountId, "32 hex", isError = !idOk) { accountId = it.trim(); choices = emptyList() }
+                if (!idOk) Hint(stringResource(R.string.cf_id_invalid), error = true)
+                else if (accountId.isEmpty()) Hint(stringResource(R.string.cf_id_optional))
+                // Not needed to save (an empty ID is looked up then), but shows the account before saving and lets the person choose.
+                ActionRow(Ico.GLOBE, stringResource(if (looking) R.string.cf_acc_finding else R.string.cf_acc_find), enabled = tokenOk && !looking) { lookup(false) }
+                lookupError?.let { Hint(it, error = true) }
+                if (choices.isNotEmpty()) {
+                    Hint(stringResource(R.string.cf_acc_pick))
+                    choices.forEach { c ->
+                        ActionRow(Ico.CHECK, "${c.name} · ${c.id.take(6)}…") { accountId = c.id; choices = emptyList() }
+                    }
+                }
             }
         },
         confirmButton = {
             TextButton(enabled = canSave, onClick = {
-                CfStore.put(CfAccount(name, accountId.trim(), token.trim()))
-                onClose()
+                if (accountId.trim().isEmpty()) lookup(true)
+                else { CfStore.put(CfAccount(name, accountId.trim(), token.trim())); onClose() }
             }) { Text(stringResource(R.string.cf_save)) }
         },
         dismissButton = { TextButton(onClose) { Text(stringResource(R.string.cancel)) } },

@@ -66,7 +66,7 @@ data class CfWorkerOptions(val pips: List<String> = emptyList(), val fb: String 
         return o.toString()
     }
 
-    internal companion object {
+    private companion object {
         const val MAX_PIPS = 16
         const val MAX_FB = 512
         val hostRe = Regex("^[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?(\\.[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?)*$")
@@ -80,6 +80,9 @@ data class CfWorkerOptions(val pips: List<String> = emptyList(), val fb: String 
         }
     }
 }
+
+/** One Cloudflare account an API token can use (see [CfDeploy.listAccounts]). */
+data class CfAccountInfo(val id: String, val name: String)
 
 /**
  * Part 3 of the Clubflare integration: uploads (and since P6b updates/deletes) the Worker on the person's own Cloudflare account.
@@ -130,14 +133,48 @@ object CfDeploy {
 
     private fun versionOf(js: ByteArray) = versionRe.find(js.decodeToString())?.groupValues?.get(1)?.toIntOrNull() ?: 0
 
-    /** Validates the Account ID and cleans the token; returns (account, token). */
+    /**
+     * Cleans the token and returns (account, token). An empty Account ID is looked up from the token (its only account,
+     * see [chooseAccount]); this blocks, so it runs inside the callers' IO context like every other call here.
+     */
     private fun creds(accountId: String, apiToken: String): Pair<String, String> {
-        val account = accountId.trim()
-        require(account.isNotEmpty() && apiToken.isNotEmpty()) { "The Account ID and the API token are required." }
+        require(apiToken.isNotEmpty()) { "The API token is required." }
+        val token = normalizeToken(apiToken)
+        val account = accountId.trim().ifEmpty { chooseAccount(accountsOf(token)) }
         require(accountIdRe.matches(account)) {
             "The Account ID must be 32 hex characters (Cloudflare dashboard > Workers & Pages > right side, Account ID)."
         }
-        return account to normalizeToken(apiToken)
+        return account to token
+    }
+
+    /**
+     * The accounts the token can use (GET /accounts), so the Account ID need not be copied by hand (same as listAccounts in
+     * deploy.go). Entries without a valid 32-hex ID are dropped. A token without account-read access gets a pointer to what to add.
+     */
+    suspend fun listAccounts(apiToken: String): Result<List<CfAccountInfo>> = withContext(Dispatchers.IO) {
+        runCatching { accountsOf(normalizeToken(apiToken)) }
+    }
+
+    private fun accountsOf(token: String): List<CfAccountInfo> {
+        val arr = try {
+            JSONArray(call("list accounts", "GET", "$API/accounts?per_page=50", token, null, null))
+        } catch (e: CfApiException) {
+            throw if (e.isAuth) {
+                Exception("${e.message}. This token may not be allowed to list accounts: add Account > Account Settings > Read to it, or paste the Account ID (Cloudflare dashboard > Workers & Pages > right side).", e)
+            } else e
+        }
+        return (0 until arr.length()).mapNotNull { arr.optJSONObject(it) }
+            .map { CfAccountInfo(it.optString("id"), it.optString("name")) }
+            .filter { accountIdRe.matches(it.id) }
+    }
+
+    /** The Account ID for a token given without one: its single account. None, or several (the message names them), means the person must give it. */
+    fun chooseAccount(list: List<CfAccountInfo>): String = when (list.size) {
+        0 -> throw IllegalArgumentException("This token can see no Cloudflare account: check its Account Resources, or paste the Account ID.")
+        1 -> list[0].id
+        else -> throw IllegalArgumentException(
+            "This token can use several accounts, so the Account ID is required: " + list.joinToString("; ") { "${it.name} (${it.id})" }
+        )
     }
 
     /** Adds the "what to do" explanation to a bare 401/403. */

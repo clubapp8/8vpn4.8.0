@@ -130,12 +130,12 @@
     <string name="app_version">App version</string>
     <string name="core_version">Aether core version</string>
     <string name="core_version_fx">Firefox VPN core version</string>
-    <string name="fx_core_credit">Core: ClubWizard (GPL-3.0)</string>
+    <string name="fx_core_credit">Core: arman-vpn-client by armanlife (GPL-3.0)</string>
     <string name="tunnel_version">hev-socks5-tunnel version</string>
     <string name="github">GitHub</string>
     <string name="telegram">Telegram channel</string>
     <string name="license_title">License and credits</string>
-    <string name="license_text">8 VPN is free software released under the GNU AGPL-3.0.\n\nIt is built on Aether by CluvexStudio (AGPL-3.0), hev-socks5-tunnel by heiher (MIT), Psiphon tunnel core, the Tor pluggable transport Lyrebird and the Firefox VPN core ClubWizard by clubapp8 (GPL-3.0). Thank you to all of these projects.</string>
+    <string name="license_text">8 VPN is free software released under the GNU AGPL-3.0.\n\nIt is built on Aether by CluvexStudio (AGPL-3.0), hev-socks5-tunnel by heiher (MIT), Psiphon tunnel core, the Tor pluggable transport Lyrebird and the Firefox VPN core arman-vpn-client by armanlife (GPL-3.0). Thank you to all of these projects.</string>
 
     <string name="notif_channel">VPN status</string>
     <string name="endpoint">Custom endpoint</string>
@@ -299,8 +299,6 @@
     <string name="fx_saved">Saved.</string>
     <string name="fx_threshold_title">Switch to the next account at</string>
     <string name="fx_threshold_value">%1$d%% of the data used</string>
-    <string name="fx_failover_left">The active account switches after another %1$d%% of its data.</string>
-    <string name="fx_failover_next">Next in line: %1$s</string>
     <string name="fx_threshold_note">When the active account has used this share of its data, the next account in the list takes over.</string>
     <string name="fx_backup_title">Backup</string>
     <string name="fx_backup_note">Save your accounts to a file and restore them on another device. The file holds your accounts\' sign-in data, so protect it with a password.</string>
@@ -382,13 +380,8 @@
     <string name="sec_clubflare">Clubflare</string>
     <string name="cf_no_account">No account yet</string>
     <string name="cf_intro">Clubflare tunnels your traffic through a Cloudflare Worker in your own free Cloudflare account. Create an account, then add it here.</string>
-    <string name="cf_noacc_title">You need a Cloudflare account</string>
-    <string name="cf_noacc_text">Clubflare runs a small Worker in your own free Cloudflare account. Create an account, then add its Account ID and an API token here.</string>
-    <string name="cf_backup_note">Back up your Clubflare accounts to a file and restore them on another device. The file holds your Cloudflare API tokens and Worker keys, so protect it with a password.</string>
-    <string name="cf_backup_empty">There are no Clubflare accounts to back up.</string>
-    <string name="cf_backup_nopass_warn">Without a password, anyone who gets the file can use your Cloudflare accounts.</string>
     <string name="cf_add_account">Add a Cloudflare account</string>
-    <string name="cf_steps">1) Sign up (or log in). 2) Open the dashboard once and copy your Account ID. 3) Tap “Create an API token”: the permissions “Workers Scripts: Edit” and “Account Analytics: Read” are pre-selected (if they are not, add Account → Workers Scripts → Edit yourself; Analytics is optional and only needed for the usage counter), choose your account under Account Resources, then create the token and copy it.</string>
+    <string name="cf_steps">1) Sign up (or log in). 2) Tap “Create an API token”: the permissions “Workers Scripts: Edit”, “Account Analytics: Read” and “Account Settings: Read” are pre-selected (if they are not, add Account → Workers Scripts → Edit yourself; the other two are optional: Analytics only for the usage counter, Settings only so the app can find your Account ID), choose your account under Account Resources, then create the token and copy it. 3) Paste the token below. The Account ID is optional: leave it empty and the app finds it from the token; if that does not work, copy it from the dashboard (Workers &amp; Pages, right side).</string>
     <string name="cf_link_signup">Create a Cloudflare account</string>
     <string name="cf_link_dash">Open the dashboard (Account ID)</string>
     <string name="cf_link_token">Create an API token</string>
@@ -398,6 +391,16 @@
     <string name="cf_name_invalid">Use 1–32 letters, digits, - or _ only.</string>
     <string name="cf_name_taken">An account with this name already exists.</string>
     <string name="cf_id_invalid">The Account ID is 32 characters (0–9, a–f).</string>
+    <string name="cf_id_optional">Optional. Leave it empty and the app finds it from the token.</string>
+    <string name="cf_acc_find">Find my Account ID from the token</string>
+    <string name="cf_acc_finding">Looking…</string>
+    <string name="cf_acc_pick">This token can use several accounts. Pick one:</string>
+    <string name="cf_acc_none">This token can see no Cloudflare account. Check its Account Resources when you create it, or paste the Account ID.</string>
+    <string name="cf_diag_notdeployed">Cloudflare answers, but not as your Worker. The Worker is probably missing or its workers.dev address is off: tap “Update Worker” (or create it again) and test again.</string>
+    <string name="cf_diag_filtered">No IP gets through TLS, so this network probably blocks the workers.dev name, and other IPs cannot fix that. Attach your own domain (Custom domain below) or try another network.</string>
+    <string name="cf_diag_filtered_domain">No IP gets through TLS even with your own domain, so this network may block that name too. Try other IPs (scan), another domain, or another network.</string>
+    <string name="cf_diag_unreachable">These IPs cannot be reached at all. Check your internet (turn other VPNs off) or try other IPs with the scan.</string>
+    <string name="cf_diag_mixed">Nothing works and the errors differ. Try the scan for other IPs; if it finds none, update the Worker and test on another network.</string>
     <string name="cf_token_note">The token is stored only on this phone, encrypted with the Android Keystore, and is used only to create your Worker.</string>
     <string name="cf_save">Save</string>
     <string name="cf_not_deployed">Worker not deployed yet</string>
