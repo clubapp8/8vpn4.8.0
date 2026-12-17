@@ -414,7 +414,7 @@ private fun fieldColors() = OutlinedTextFieldDefaults.colors(
     focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
     unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
     focusedBorderColor = MaterialTheme.colorScheme.primary,
-    unfocusedBorderColor = Color.Transparent,
+    unfocusedBorderColor = MaterialTheme.colorScheme.outline,
     errorContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
 )
 

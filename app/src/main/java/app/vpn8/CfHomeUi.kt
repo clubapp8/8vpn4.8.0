@@ -10,6 +10,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.key
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -55,4 +56,30 @@ fun CfHomeDeploy(a: CfAccount) {
         }
     }
     error?.let { Hint(it, error = true) }
+}
+
+/**
+ * Home screen: the clean-IP scan first, and under it the manual clean-IP box. Both write to the same saved list
+ * (CfStore) as Settings → Clubflare, so the two screens always agree.
+ */
+@Composable
+fun CfHomeCleanIps(a: CfAccount, enabled: Boolean) {
+    // key(name): the text box restarts when another account becomes the active one.
+    key(a.name) {
+        var ips by remember { mutableStateOf(a.cleanIps.joinToString(", ")) }
+        val bad = CfIps.bad(ips)
+        if (enabled) {
+            CfScanSection(a.host) { found ->
+                val merged = cfMergeIps(found, CfIps.good(ips))
+                ips = merged.joinToString(", ")
+                CfStore.update(a.name) { acc -> acc.copy(cleanIps = merged) }
+            }
+        }
+        TextRow(stringResource(R.string.cf_clean_ips), ips, "104.16.0.1, 104.17.0.1", isError = bad.isNotEmpty()) {
+            ips = it
+            // Only valid entries are saved: a typo never reaches the core.
+            CfStore.update(a.name) { acc -> acc.copy(cleanIps = CfIps.good(it)) }
+        }
+        if (bad.isNotEmpty()) Hint(stringResource(R.string.cf_ips_invalid, bad.joinToString(", ")), error = true)
+    }
 }

@@ -463,6 +463,7 @@ private fun FamilyPanel(fam: Family, s: Settings, enabled: Boolean, openFxAccoun
             )
             if (a != null && a.cleanIps.isEmpty()) Hint(stringResource(R.string.cf_no_clean_ips), error = true)
             if (a != null && a.host.isEmpty() && enabled) CfHomeDeploy(a)
+            if (a != null) CfHomeCleanIps(a, enabled)
             if (accounts.size > 1) {
                 Chips(accounts.map { it.name to it.name }, active.ifEmpty { accounts.first().name }, enabled) { n -> CfStore.setActive(n) }
             }
