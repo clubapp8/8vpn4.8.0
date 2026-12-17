@@ -910,12 +910,18 @@ class TunnelService : VpnService() {
         return true
     }
 
-    /** IPv4 resolver addresses for the TUN: the user's DNS setting if it has any, else Cloudflare. */
+    /**
+     * IPv4 resolver addresses for the TUN: the user's DNS setting if it has any. Empty: Google DNS on the Firefox and
+     * Clubflare routes (with 1.1.1.1 some apps such as Instagram got the ISP's fake 10.10.34.x answers and timed out),
+     * Cloudflare on the other routes.
+     */
     private fun tunDnsServers(s: Settings): List<String> {
         val custom = s.dns.split(',', ' ', ';', '\n')
             .map { it.trim().removeSuffix(":53") }
             .filter { it.isNotEmpty() && it.all { c -> c.isDigit() || c == '.' } }
-        return custom.ifEmpty { listOf("1.1.1.1", "1.0.0.1") }
+        return custom.ifEmpty {
+            if (s.route.usesFirefox || s.route.usesClubflare) listOf("8.8.8.8", "8.8.4.4") else listOf("1.1.1.1", "1.0.0.1")
+        }
     }
 
     /** Hands a dup of the TUN fd to tun2socks (it closes that dup itself on stop). */
