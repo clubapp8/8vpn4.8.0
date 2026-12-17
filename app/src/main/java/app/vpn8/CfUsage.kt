@@ -18,6 +18,7 @@ import java.text.NumberFormat
 import java.time.Instant
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
+import java.time.temporal.ChronoUnit
 import java.util.Locale
 
 /** The token has no "Account Analytics: Read" (or the account is not reachable with it). The UI shows a how-to instead of the raw message. */
@@ -63,7 +64,7 @@ object CfUsage {
     internal fun requestBody(account: String, now: Instant): ByteArray =
         JSONObject().put("query", QUERY).put(
             "variables",
-            JSONObject().put("acc", account).put("from", dayStart(now)).put("to", DateTimeFormatter.ISO_INSTANT.format(now.withNano(0)))
+            JSONObject().put("acc", account).put("from", dayStart(now)).put("to", DateTimeFormatter.ISO_INSTANT.format(now.truncatedTo(ChronoUnit.SECONDS)))
         ).toString().toByteArray()
 
     /**

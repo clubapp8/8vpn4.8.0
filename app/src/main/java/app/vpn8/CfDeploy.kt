@@ -66,7 +66,7 @@ data class CfWorkerOptions(val pips: List<String> = emptyList(), val fb: String 
         return o.toString()
     }
 
-    private companion object {
+    internal companion object {
         const val MAX_PIPS = 16
         const val MAX_FB = 512
         val hostRe = Regex("^[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?(\\.[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?)*$")
