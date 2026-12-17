@@ -491,4 +491,11 @@
     <string name="cf_ech">دسترسی به API کلادفلر از مسیر ECH</string>
     <string name="cf_ech_note">اگر دیپلوی یا به‌روزرسانی به‌خاطر بسته بودن api.cloudflare.com شکست می‌خورد، این را روشن کنید. درخواست‌ها از یک ابزار کوچک روی گوشی خودتان رد می‌شوند که نام سرور را پنهان می‌کند (Encrypted Client Hello). هر وقت لازم باشد روشن می‌شود، بعد از دو دقیقه بی‌استفاده خاموش می‌شود و قبل از اتصال VPN هم کار می‌کند. فقط به API کلادفلر وصل می‌شود.</string>
     <string name="cf_ech_suggest">به نظر می‌رسد API کلادفلر در دسترس نیست. «دسترسی به API کلادفلر از مسیر ECH» را بالا روشن کنید و دوباره امتحان کنید.</string>
+    <string name="cf_backup_note">اکانت‌های Cloudflare را در یک فایل ذخیره کنید و روی دستگاه دیگر برگردانید. فایل شامل توکن API و کلید Worker است، پس حتماً با رمز محافظتش کنید.</string>
+    <string name="cf_backup_empty">هنوز اکانت Cloudflare ای برای پشتیبان‌گیری نیست.</string>
+    <string name="cf_backup_nopass_warn">بدون رمز، هر کسی که فایل را بگیرد می‌تواند از اکانت Cloudflare و Worker شما استفاده کند.</string>
+    <string name="cf_noacc_title">به یک اکانت Cloudflare نیاز دارید</string>
+    <string name="cf_noacc_text">Clubflare یک Worker کوچک را روی اکانت رایگان Cloudflare خودتان اجرا می‌کند. اگر اکانت ندارید، از همین‌جا بسازید و بعد اضافه کنید.</string>
+    <string name="fx_failover_left">داده باقی‌مانده تا رفتن به اکانت بعدی: %1$d%%</string>
+    <string name="fx_failover_next">اکانت بعدی: %1$s</string>
 </resources>

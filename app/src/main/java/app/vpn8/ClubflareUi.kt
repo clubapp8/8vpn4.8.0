@@ -156,6 +156,15 @@ object CfStore {
         save()
     }
 
+    /** Backup restore: adds the accounts, replacing any with the same name; [active] (when it exists) becomes the active one. */
+    fun restore(list: List<CfAccount>, active: String) {
+        val names = list.map { it.name }.toSet()
+        _accounts.value = _accounts.value.filter { it.name !in names } + list
+        if (active.isNotEmpty() && _accounts.value.any { it.name == active }) _active.value = active
+        else if (_active.value.isEmpty() || _accounts.value.none { it.name == _active.value }) _active.value = _accounts.value.firstOrNull()?.name ?: ""
+        save()
+    }
+
     fun update(name: String, change: (CfAccount) -> CfAccount) {
         _accounts.value = _accounts.value.map { if (it.name == name) change(it) else it }
         save()
@@ -535,7 +544,7 @@ private fun CfAccountItem(a: CfAccount, selected: Boolean, busy: Boolean, onSele
 // ───────────────────────── Add account ─────────────────────────
 
 @Composable
-private fun CfAddDialog(onClose: () -> Unit) {
+internal fun CfAddDialog(onClose: () -> Unit) {
     var name by rememberSaveable { mutableStateOf("") }
     var accountId by rememberSaveable { mutableStateOf("") }
     var token by remember { mutableStateOf("") }  // not saveable: keep the secret out of saved instance state

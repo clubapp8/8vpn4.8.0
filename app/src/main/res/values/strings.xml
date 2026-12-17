@@ -500,4 +500,11 @@
     <string name="cf_ech">Reach Cloudflare\'s API through ECH</string>
     <string name="cf_ech_note">Turn this on if deploying or updating fails because api.cloudflare.com is blocked. Requests then go through a small helper on your phone that hides the server name (Encrypted Client Hello). It starts when needed, stops after two minutes of no use, and works before you connect. It only reaches Cloudflare\'s API.</string>
     <string name="cf_ech_suggest">This looks like Cloudflare\'s API cannot be reached. Try turning on “Reach Cloudflare\'s API through ECH” above, then try again.</string>
+    <string name="cf_backup_note">Save your Cloudflare accounts to a file and restore them on another device. The file holds your API tokens and Worker keys, so protect it with a password.</string>
+    <string name="cf_backup_empty">There is no Cloudflare account to back up yet.</string>
+    <string name="cf_backup_nopass_warn">Without a password, anyone who gets the file can use your Cloudflare account and Worker.</string>
+    <string name="cf_noacc_title">You need a Cloudflare account</string>
+    <string name="cf_noacc_text">Clubflare runs a small Worker in your own free Cloudflare account. If you do not have one, create it here, then add it.</string>
+    <string name="fx_failover_left">Data left before switching to the next account: %1$d%%</string>
+    <string name="fx_failover_next">Next account: %1$s</string>
 </resources>
