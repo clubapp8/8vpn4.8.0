@@ -43,6 +43,10 @@ class CfCore(private val ctx: Context) : CoreHandle {
             put("HOME", dir.path)
             put("TMPDIR", ctx.cacheDir.path)
             remove("CLUBFLARE_API_TOKEN")  // control API stays off
+            // A static Go binary finds no root CAs on Android by itself ("certificate signed by unknown authority"),
+            // so point it at the roots Android trusts: the updatable store (Android 10+), else the system one, plus user-added ones.
+            val store = if (File(APEX_CERTS).isDirectory) APEX_CERTS else SYSTEM_CERTS
+            if (File(store).isDirectory) put("SSL_CERT_DIR", "$store:$USER_CERTS")
         }
         ready = false
         Engine.log("core: Clubflare (${a.name})")
@@ -72,6 +76,10 @@ class CfCore(private val ctx: Context) : CoreHandle {
     }
 
     companion object {
+        private const val APEX_CERTS = "/apex/com.android.conscrypt/cacerts"
+        private const val SYSTEM_CERTS = "/system/etc/security/cacerts"
+        private const val USER_CERTS = "/data/misc/keychain/certs-added"
+
         /** The core's file format: {"active": name, "profiles": {name: {host, uuid, clean_ips, fragment, frag_*, sni, alpn, exits, exit}}}. */
         fun configJson(a: CfAccount, cleanIps: List<String>): String {
             val profile = JSONObject()
