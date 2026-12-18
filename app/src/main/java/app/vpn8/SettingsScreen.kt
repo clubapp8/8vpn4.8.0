@@ -70,8 +70,8 @@ fun SettingsScreen(
     var confirmClear by remember { mutableStateOf(false) }
     var regionDialog by remember { mutableStateOf(false) }
     // One section open at a time; tap the header again to close it.
-    val jump = rememberSaveable { SettingsJump.section.also { SettingsJump.section = null } }
-    var open by rememberSaveable { mutableStateOf<String?>(jump) }
+    val jump: String = rememberSaveable { (SettingsJump.section ?: "").also { SettingsJump.section = null } }
+    var open by rememberSaveable { mutableStateOf<String?>(jump.ifEmpty { null }) }
     val cfRequester = remember { BringIntoViewRequester() }
     LaunchedEffect(Unit) {
         if (jump == "clubflare") { delay(250); cfRequester.bringIntoView() }
