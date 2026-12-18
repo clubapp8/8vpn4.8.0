@@ -64,7 +64,12 @@ fun CfScanSection(host: String, onAdd: (List<String>) -> Unit) {
                 withContext(Dispatchers.IO) {
                     val ranges = CfCidr.parseAll(ctx.assets.open("cf-ranges.txt"))
                     check(ranges.isNotEmpty()) { "cf-ranges.txt is empty" }
-                    CfCidr.sampleAll(ranges, SCAN_PER_RANGE, includeV6 = v6, limit = SCAN_LIMIT)
+                    // The Worker's own addresses go first: they are what the phone's DNS gives for the Worker name,
+                    // i.e. what an app such as BPB connects to without any clean-IP setting.
+                    val own = runCatching {
+                        java.net.InetAddress.getAllByName(host).filter { v6 || it is java.net.Inet4Address }.mapNotNull { it.hostAddress }
+                    }.getOrDefault(emptyList())
+                    own + CfCidr.sampleAll(ranges, SCAN_PER_RANGE, includeV6 = v6, limit = SCAN_LIMIT)
                 }
             }
             entries.onSuccess { scanner.start(scope, host, it) }
