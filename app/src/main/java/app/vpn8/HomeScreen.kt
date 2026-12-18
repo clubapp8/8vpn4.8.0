@@ -346,7 +346,8 @@ fun HomeScreen(openSettings: () -> Unit, openLogs: () -> Unit, openFxAccount: ()
                 if (s.route.family == Family.AETHER && (s.protocol == Protocol.MASQUE || s.protocol == Protocol.MIM)) {
                     SniCustomQuick(s, idle)
                 }
-                if (s.route.family == Family.AETHER) ExitFilterQuick(s, idle)
+                // Not on plain Aether (Route.AETHER): there the filter has no effect, so the switch is hidden. It stays on the chained Aether routes.
+                if (s.route.family == Family.AETHER && s.route != Route.AETHER) ExitFilterQuick(s, idle)
                 // Connected: the options above are locked, but adding a Firefox account must stay possible
                 // (Mozilla is filtered on many networks, so the account is made while another core is on).
                 // It shows when Firefox is the route, or when the person taps the Firefox tab.

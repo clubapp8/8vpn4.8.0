@@ -107,8 +107,8 @@ object ArgBuilder {
             if (s.dns.isNotBlank()) a += listOf("--dns", csv(s.dns))
         }
 
-        // Exit country filter (both Aether versions): a tunnel whose exit country is refused is not served.
-        if (r.family == Family.AETHER) ExitLoc.clean(s.exitLoc)?.let { a += listOf("--exit-loc", it) }
+        // Exit country filter on the chained Aether routes only (not plain Aether, where it does nothing): a tunnel whose exit country is refused is not served.
+        if (r.family == Family.AETHER && r != Route.AETHER) ExitLoc.clean(s.exitLoc)?.let { a += listOf("--exit-loc", it) }
 
         if (s.routeBlock.isNotBlank()) a += listOf("--route-block", csv(s.routeBlock))
         if (s.routeDirect.isNotBlank()) a += listOf("--route-direct", csv(s.routeDirect))
