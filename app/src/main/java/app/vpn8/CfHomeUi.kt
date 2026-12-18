@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -17,7 +18,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 // Clubflare on the Home screen: the same "add an account" path Firefox VPN has, without a trip to Settings.
 
@@ -58,17 +61,77 @@ fun CfHomeDeploy(a: CfAccount) {
     error?.let { Hint(it, error = true) }
 }
 
+/** "Update Worker" on Home: overwrites the same script with the same UUID, so the saved address and UUID stay valid. */
+@Composable
+fun CfHomeUpdate(a: CfAccount) {
+    val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
+    key(a.name) {
+        var busy by remember { mutableStateOf(false) }
+        var msg by remember { mutableStateOf<String?>(null) }
+        var error by remember { mutableStateOf<String?>(null) }
+        ActionRow(Ico.REFRESH, stringResource(if (busy) R.string.cf_updating else R.string.cf_update_worker), enabled = !busy) {
+            busy = true; msg = null; error = null
+            scope.launch {
+                CfDeploy.deployWorker(ctx, a, a.script, a.uuid, a.workerOptions)
+                    .onSuccess { r ->
+                        CfStore.update(a.name) { it.copy(scriptName = r.script, workerVersion = r.workerVersion) }
+                        msg = ctx.getString(R.string.cf_updated, r.workerVersion)
+                    }
+                    .onFailure { error = it.message ?: it.javaClass.simpleName }
+                busy = false
+            }
+        }
+        msg?.let { Hint(it) }
+        error?.let { Hint(it, error = true) }
+    }
+}
+
 /**
- * Home screen: the clean-IP scan first, and under it the manual clean-IP box. Both write to the same saved list
- * (CfStore) as Settings → Clubflare, so the two screens always agree.
+ * Home screen, step by step: (1) the Worker's own addresses (what the phone's DNS gives for the Worker name, like a
+ * panel that connects by name), (2) the clean-IP scan, (3) the manual box. All write to the same saved list
+ * (CfStore) as Settings → Clubflare. With a deployed Worker and an empty list, step 1 runs by itself once.
  */
 @Composable
 fun CfHomeCleanIps(a: CfAccount, enabled: Boolean) {
+    val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
     // key(name): the text box restarts when another account becomes the active one.
     key(a.name) {
         var ips by remember { mutableStateOf(a.cleanIps.joinToString(", ")) }
+        var fetching by remember { mutableStateOf(false) }
+        var fetchMsg by remember { mutableStateOf<String?>(null) }
+        var fetchFailed by remember { mutableStateOf(false) }
+        val noneMsg = stringResource(R.string.cf_wip_none)
         val bad = CfIps.bad(ips)
-        if (enabled) {
+
+        val fetch: () -> Unit = {
+            fetching = true; fetchMsg = null; fetchFailed = false
+            scope.launch {
+                val found = withContext(Dispatchers.IO) {
+                    val own = runCatching {
+                        java.net.InetAddress.getAllByName(a.host).filterIsInstance<java.net.Inet4Address>().mapNotNull { it.hostAddress }
+                    }.getOrDefault(emptyList())
+                    if (own.isEmpty()) emptyList() else CfIpTest.run(a.host, own).filter { it.ok }.sortedBy { it.ms }.map { it.entry }
+                }
+                if (found.isEmpty()) {
+                    fetchFailed = true; fetchMsg = noneMsg
+                } else {
+                    val merged = cfMergeIps(found, CfIps.good(ips))
+                    ips = merged.joinToString(", ")
+                    CfStore.update(a.name) { acc -> acc.copy(cleanIps = merged) }
+                    fetchMsg = ctx.getString(R.string.cf_wip_added, found.size)
+                }
+                fetching = false
+            }
+        }
+        LaunchedEffect(a.name, a.host, enabled) {
+            if (enabled && a.host.isNotEmpty() && a.cleanIps.isEmpty()) fetch()
+        }
+
+        if (enabled && a.host.isNotEmpty()) {
+            ActionRow(Ico.GLOBE, stringResource(if (fetching) R.string.cf_wip_busy else R.string.cf_wip_btn), enabled = !fetching, onClick = fetch)
+            fetchMsg?.let { Hint(it, error = fetchFailed) }
             CfScanSection(a.host) { found ->
                 val merged = cfMergeIps(found, CfIps.good(ips))
                 ips = merged.joinToString(", ")

@@ -498,4 +498,9 @@
     <string name="cf_noacc_text">Clubflare یک Worker کوچک را روی اکانت رایگان Cloudflare خودتان اجرا می‌کند. اگر اکانت ندارید، از همین‌جا بسازید و بعد اضافه کنید.</string>
     <string name="fx_failover_left">داده باقی‌مانده تا رفتن به اکانت بعدی: %1$d%%</string>
     <string name="fx_failover_next">اکانت بعدی: %1$s</string>
+    <string name="cf_wip_btn">گرفتن IP از Worker</string>
+    <string name="cf_wip_busy">در حال بررسی آدرس Worker…</string>
+    <string name="cf_wip_added">%1$d آی‌پی از Worker اضافه شد.</string>
+    <string name="cf_wip_none">از Worker آی‌پی پیدا نشد. اسکن پایین را بزنید یا آی‌پی تمیز را دستی وارد کنید.</string>
+    <string name="cf_more_settings">بقیه تنظیمات Clubflare</string>
 </resources>

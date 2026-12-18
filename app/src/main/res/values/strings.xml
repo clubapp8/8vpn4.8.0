@@ -507,4 +507,9 @@
     <string name="cf_noacc_text">Clubflare runs a small Worker in your own free Cloudflare account. If you do not have one, create it here, then add it.</string>
     <string name="fx_failover_left">Data left before switching to the next account: %1$d%%</string>
     <string name="fx_failover_next">Next account: %1$s</string>
+    <string name="cf_wip_btn">Get IPs from the Worker</string>
+    <string name="cf_wip_busy">Checking the Worker address…</string>
+    <string name="cf_wip_added">Added %1$d IP from the Worker.</string>
+    <string name="cf_wip_none">No IP found from the Worker. Run the scan below or enter a clean IP by hand.</string>
+    <string name="cf_more_settings">More Clubflare settings</string>
 </resources>

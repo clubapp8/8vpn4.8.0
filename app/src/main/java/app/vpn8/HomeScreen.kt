@@ -354,7 +354,7 @@ fun HomeScreen(openSettings: () -> Unit, openLogs: () -> Unit, openFxAccount: ()
                 if (!idle && s.route.usesClubflare) ActionRow(Ico.LOCK, stringResource(R.string.cf_add_account)) { cfAdd = true }
                 if (panelShown) {
                     Column(Modifier.padding(horizontal = 2.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        FamilyPanel(s.route.family, s, idle, openFxAccount) { cfAdd = true }
+                        FamilyPanel(s.route.family, s, idle, openFxAccount, openSettings) { cfAdd = true }
                     }
                 }
             }
@@ -397,7 +397,7 @@ private fun Stat(ico: Ico, label: String, value: String, modifier: Modifier = Mo
 }
 
 @Composable
-private fun FamilyPanel(fam: Family, s: Settings, enabled: Boolean, openFxAccount: () -> Unit, openCfAdd: () -> Unit) {
+private fun FamilyPanel(fam: Family, s: Settings, enabled: Boolean, openFxAccount: () -> Unit, openSettings: () -> Unit, openCfAdd: () -> Unit) {
     var regionDialog by remember { mutableStateOf(false) }
     when (fam) {
         Family.AETHER -> {
@@ -463,11 +463,13 @@ private fun FamilyPanel(fam: Family, s: Settings, enabled: Boolean, openFxAccoun
             )
             if (a != null && a.cleanIps.isEmpty()) Hint(stringResource(R.string.cf_no_clean_ips), error = true)
             if (a != null && a.host.isEmpty() && enabled) CfHomeDeploy(a)
+            if (a != null && a.host.isNotEmpty() && a.script.isNotEmpty() && a.uuid.isNotEmpty() && enabled) CfHomeUpdate(a)
             if (a != null) CfHomeCleanIps(a, enabled)
             if (accounts.size > 1) {
                 Chips(accounts.map { it.name to it.name }, active.ifEmpty { accounts.first().name }, enabled) { n -> CfStore.setActive(n) }
             }
             if (enabled) ActionRow(Ico.LOCK, stringResource(R.string.cf_add_account), onClick = openCfAdd)
+            ActionRow(Ico.SETTINGS, stringResource(R.string.cf_more_settings), onClick = openSettings)
             Hint(stringResource(R.string.cf_tcp_only))
         }
     }
