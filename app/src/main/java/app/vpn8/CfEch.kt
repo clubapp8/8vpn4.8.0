@@ -67,8 +67,8 @@ object CfEch {
 
     /** The URL to really call: unchanged when the switch is off, otherwise the gateway's (started on demand). Blocks up to ~8 s on the first call. */
     @Synchronized
-    fun route(url: String): String {
-        if (!_enabled.value || !url.startsWith("$HOST/")) return url
+    fun route(url: String, force: Boolean = false): String {
+        if ((!_enabled.value && !force) || !url.startsWith("$HOST/")) return url
         check(::ctx.isInitialized) { "ECH is not initialised" }
         ensureRunning()
         lastUse = System.currentTimeMillis()

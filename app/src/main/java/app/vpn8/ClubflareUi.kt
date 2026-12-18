@@ -567,14 +567,19 @@ internal fun CfAddDialog(onClose: () -> Unit) {
     val nameOk = name.isEmpty() || (CfStore.validName(name) && !taken)
     val idOk = accountId.isEmpty() || CfStore.validAccountId(accountId.trim())
     val tokenOk = token.trim().length >= 20
-    val canSave = name.isNotEmpty() && nameOk && idOk && tokenOk && !looking
+    // A typed (valid) Account ID needs no lookup, so Save never waits for one; only an empty ID needs the lookup to finish.
+    val canSave = name.isNotEmpty() && nameOk && idOk && tokenOk && (accountId.trim().isNotEmpty() || !looking)
+    var lookupJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
 
     /** Looks the account up from the token; with [save] a single hit is saved at once. */
     fun lookup(save: Boolean) {
         looking = true; lookupError = null; choices = emptyList(); foundName = null
-        scope.launch {
+        lookupJob?.cancel()
+        lookupJob = scope.launch {
             CfDeploy.listAccounts(token.trim())
                 .onSuccess { list ->
+                    // The person typed an ID meanwhile: keep theirs.
+                    if (!save && accountId.isNotEmpty() && !autoId) return@onSuccess
                     when (list.size) {
                         0 -> lookupError = noAccount
                         1 -> {
@@ -584,7 +589,7 @@ internal fun CfAddDialog(onClose: () -> Unit) {
                         else -> choices = list
                     }
                 }
-                .onFailure { lookupError = it.message.orEmpty().ifEmpty { noAccount } }
+                .onFailure { if (accountId.isEmpty() || save) lookupError = it.message.orEmpty().ifEmpty { noAccount } }
             looking = false
         }
     }
@@ -614,6 +619,7 @@ internal fun CfAddDialog(onClose: () -> Unit) {
                 // The ID is found from the token by itself (a moment after the token is pasted). It can also be typed or pasted here.
                 TextRow(stringResource(R.string.cf_acc_id), accountId, stringResource(R.string.cf_acc_id_auto), isError = !idOk) {
                     accountId = it.trim(); autoId = false; foundName = null; choices = emptyList(); lookupError = null
+                    lookupJob?.cancel(); looking = false  // a typed ID replaces the automatic lookup
                 }
                 if (!idOk) Hint(stringResource(R.string.cf_id_invalid), error = true)
                 when {

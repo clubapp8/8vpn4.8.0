@@ -352,21 +352,28 @@ object CfDeploy {
 
     /** One Cloudflare API call; returns the "result" (object or array) as text, "{}" when there is none. Throws [CfApiException] with Cloudflare's own message on failure. */
     private fun call(step: String, method: String, url: String, token: String, type: String?, body: ByteArray?): String {
-        // Cloudflare (or the local ECH helper) sometimes answers 502/503/504 for a moment: try again a few times.
+        // Cloudflare (or a network in between) sometimes answers 502/503/504 or drops the connection for a moment:
+        // try the normal route twice, then once through the local ECH gateway (as BPB VPN's route chain does).
         var attempt = 0
+        var first: Exception? = null
         while (true) {
             try {
-                return callOnce(step, method, url, token, type, body)
-            } catch (e: CfApiException) {
-                if (e.status !in 502..504 || ++attempt >= 3) throw e
-                Thread.sleep(1500L * attempt)
+                return callOnce(step, method, url, token, type, body, force = attempt >= 2)
+            } catch (e: Exception) {
+                // The gateway attempt (the last) failing for its own reasons must not hide the first, real error.
+                if (attempt >= 2) throw (first ?: e)
+                val retryable = (e is CfApiException && e.status in 502..504) || e is java.io.IOException
+                if (!retryable) throw e
+                if (first == null) first = e
+                attempt++
+                if (attempt < 2) Thread.sleep(1500L)
             }
         }
     }
 
-    private fun callOnce(step: String, method: String, url: String, token: String, type: String?, body: ByteArray?): String {
+    private fun callOnce(step: String, method: String, url: String, token: String, type: String?, body: ByteArray?, force: Boolean = false): String {
         // P11: with the ECH switch on this is the local gateway's address (started on demand), otherwise the URL unchanged.
-        val c = URL(CfEch.route(url)).openConnection() as HttpURLConnection
+        val c = URL(CfEch.route(url, force)).openConnection() as HttpURLConnection
         try {
             c.requestMethod = method
             c.connectTimeout = 30_000; c.readTimeout = 30_000
