@@ -352,6 +352,19 @@ object CfDeploy {
 
     /** One Cloudflare API call; returns the "result" (object or array) as text, "{}" when there is none. Throws [CfApiException] with Cloudflare's own message on failure. */
     private fun call(step: String, method: String, url: String, token: String, type: String?, body: ByteArray?): String {
+        // Cloudflare (or the local ECH helper) sometimes answers 502/503/504 for a moment: try again a few times.
+        var attempt = 0
+        while (true) {
+            try {
+                return callOnce(step, method, url, token, type, body)
+            } catch (e: CfApiException) {
+                if (e.status !in 502..504 || ++attempt >= 3) throw e
+                Thread.sleep(1500L * attempt)
+            }
+        }
+    }
+
+    private fun callOnce(step: String, method: String, url: String, token: String, type: String?, body: ByteArray?): String {
         // P11: with the ECH switch on this is the local gateway's address (started on demand), otherwise the URL unchanged.
         val c = URL(CfEch.route(url)).openConnection() as HttpURLConnection
         try {
