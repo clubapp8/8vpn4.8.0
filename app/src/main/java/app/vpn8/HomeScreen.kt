@@ -469,7 +469,7 @@ private fun FamilyPanel(fam: Family, s: Settings, enabled: Boolean, openFxAccoun
                 Chips(accounts.map { it.name to it.name }, active.ifEmpty { accounts.first().name }, enabled) { n -> CfStore.setActive(n) }
             }
             if (enabled) ActionRow(Ico.LOCK, stringResource(R.string.cf_add_account), onClick = openCfAdd)
-            ActionRow(Ico.SETTINGS, stringResource(R.string.cf_more_settings), onClick = openSettings)
+            ActionRow(Ico.SETTINGS, stringResource(R.string.cf_more_settings)) { SettingsJump.section = "clubflare"; openSettings() }
             Hint(stringResource(R.string.cf_tcp_only))
         }
     }

@@ -5,7 +5,12 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.os.Build
 import android.widget.Toast
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -44,6 +49,12 @@ import java.io.File
 
 private fun up(f: (Settings) -> Settings) = SettingsStore.update(f)
 
+/** Set before opening Settings to land on one section: it opens and scrolls into view (read once). Used by Home → "More Clubflare settings". */
+object SettingsJump {
+    @Volatile var section: String? = null
+}
+
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun SettingsScreen(
     back: () -> Unit,
@@ -59,7 +70,12 @@ fun SettingsScreen(
     var confirmClear by remember { mutableStateOf(false) }
     var regionDialog by remember { mutableStateOf(false) }
     // One section open at a time; tap the header again to close it.
-    var open by rememberSaveable { mutableStateOf<String?>(null) }
+    val jump = rememberSaveable { SettingsJump.section.also { SettingsJump.section = null } }
+    var open by rememberSaveable { mutableStateOf<String?>(jump) }
+    val cfRequester = remember { BringIntoViewRequester() }
+    LaunchedEffect(Unit) {
+        if (jump == "clubflare") { delay(250); cfRequester.bringIntoView() }
+    }
     fun toggle(id: String) { open = if (open == id) null else id }
     val idle = st.phase == Phase.IDLE
 
@@ -247,11 +263,13 @@ fun SettingsScreen(
 
             // ---- Clubflare (Cloudflare Worker accounts)
             val cfActive by CfStore.active.collectAsStateWithLifecycle()
-            CollapsibleGroup(
-                stringResource(R.string.sec_clubflare), open == "clubflare", { toggle("clubflare") },
-                subtitle = cfActive.ifEmpty { stringResource(R.string.cf_no_account) }
-            ) {
-                CfSettings()
+            Box(Modifier.bringIntoViewRequester(cfRequester)) {
+                CollapsibleGroup(
+                    stringResource(R.string.sec_clubflare), open == "clubflare", { toggle("clubflare") },
+                    subtitle = cfActive.ifEmpty { stringResource(R.string.cf_no_account) }
+                ) {
+                    CfSettings()
+                }
             }
 
             // ---- Psiphon
