@@ -549,7 +549,9 @@ private fun CfAccountItem(a: CfAccount, selected: Boolean, busy: Boolean, onSele
 
 @Composable
 internal fun CfAddDialog(onClose: () -> Unit) {
-    var name by rememberSaveable { mutableStateOf("") }
+    var name by rememberSaveable {
+        mutableStateOf(generateSequence(1) { it + 1 }.map { if (it == 1) "home" else "home$it" }.first { n -> CfStore.accounts.value.none { it.name == n } })
+    }
     var accountId by rememberSaveable { mutableStateOf("") }
     var token by remember { mutableStateOf("") }  // not saveable: keep the secret out of saved instance state
     // P23: the Account ID is optional. Empty, it is found from the token (GET /accounts): the only account is used,
@@ -557,6 +559,8 @@ internal fun CfAddDialog(onClose: () -> Unit) {
     var looking by remember { mutableStateOf(false) }
     var lookupError by remember { mutableStateOf<String?>(null) }
     var choices by remember { mutableStateOf<List<CfAccountInfo>>(emptyList()) }
+    var foundName by remember { mutableStateOf<String?>(null) }  // name of the account the ID was found for
+    var autoId by remember { mutableStateOf(false) }  // the ID was filled in by the lookup, not typed
     val scope = rememberCoroutineScope()
     val noAccount = stringResource(R.string.cf_acc_none)
     val taken = CfStore.accounts.value.any { it.name == name }
@@ -567,14 +571,14 @@ internal fun CfAddDialog(onClose: () -> Unit) {
 
     /** Looks the account up from the token; with [save] a single hit is saved at once. */
     fun lookup(save: Boolean) {
-        looking = true; lookupError = null; choices = emptyList()
+        looking = true; lookupError = null; choices = emptyList(); foundName = null
         scope.launch {
             CfDeploy.listAccounts(token.trim())
                 .onSuccess { list ->
                     when (list.size) {
                         0 -> lookupError = noAccount
                         1 -> {
-                            accountId = list[0].id
+                            accountId = list[0].id; autoId = true; foundName = list[0].name
                             if (save) { CfStore.put(CfAccount(name, list[0].id, token.trim())); onClose() }
                         }
                         else -> choices = list
@@ -602,18 +606,23 @@ internal fun CfAddDialog(onClose: () -> Unit) {
                 CfLinks()
                 TextRow(stringResource(R.string.cf_acc_name), name, "home", isError = !nameOk) { name = it.trim() }
                 if (!nameOk) Hint(stringResource(if (taken) R.string.cf_name_taken else R.string.cf_name_invalid), error = true)
-                TextRow(stringResource(R.string.cf_acc_token), token, "", password = true) { token = it.trim(); lookupError = null }
+                TextRow(stringResource(R.string.cf_acc_token), token, "", password = true) {
+                    token = it.trim(); lookupError = null
+                    if (autoId) { accountId = ""; autoId = false; foundName = null }
+                }
                 Hint(stringResource(R.string.cf_token_note))
-                // The ID is found from the token by itself; its box appears only once it is filled in or the lookup failed (then it can be pasted).
-                if (looking) Hint(stringResource(R.string.cf_acc_finding))
-                if (accountId.isNotEmpty() || lookupError != null) {
-                    TextRow(stringResource(R.string.cf_acc_id), accountId, "32 hex", isError = !idOk) { accountId = it.trim(); choices = emptyList() }
-                    if (!idOk) Hint(stringResource(R.string.cf_id_invalid), error = true)
+                // The ID is found from the token by itself (a moment after the token is pasted). It can also be typed or pasted here.
+                TextRow(stringResource(R.string.cf_acc_id), accountId, stringResource(R.string.cf_acc_id_auto), isError = !idOk) {
+                    accountId = it.trim(); autoId = false; foundName = null; choices = emptyList(); lookupError = null
                 }
-                if (lookupError != null) {
-                    ActionRow(Ico.GLOBE, stringResource(if (looking) R.string.cf_acc_finding else R.string.cf_acc_find), enabled = tokenOk && !looking) { lookup(false) }
+                if (!idOk) Hint(stringResource(R.string.cf_id_invalid), error = true)
+                when {
+                    looking -> Hint(stringResource(R.string.cf_acc_finding))
+                    lookupError != null -> Hint(stringResource(R.string.cf_acc_manual, lookupError.orEmpty()), error = true)
+                    foundName != null -> Hint(stringResource(R.string.cf_acc_found, foundName.orEmpty()))
+                    accountId.isEmpty() -> Hint(stringResource(R.string.cf_id_optional))
                 }
-                lookupError?.let { Hint(it, error = true) }
+                ActionRow(Ico.GLOBE, stringResource(R.string.cf_acc_find), enabled = tokenOk && !looking) { accountId = ""; autoId = false; lookup(false) }
                 if (choices.isNotEmpty()) {
                     Hint(stringResource(R.string.cf_acc_pick))
                     choices.forEach { c ->

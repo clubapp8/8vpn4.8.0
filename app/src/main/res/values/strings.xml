@@ -512,4 +512,8 @@
     <string name="cf_wip_added">Added %1$d IP from the Worker.</string>
     <string name="cf_wip_none">No IP found from the Worker. Run the scan below or enter a clean IP by hand.</string>
     <string name="cf_more_settings">More Clubflare settings</string>
+    <string name="cf_acc_id_auto">Found automatically</string>
+    <string name="cf_acc_found">Account found: %1$s</string>
+    <string name="cf_acc_manual">Could not find the Account ID automatically (%1$s). Enter it by hand: Cloudflare dashboard, Workers &amp; Pages, right side.</string>
+    <string name="cf_err_no_ips">No clean IP is set and the Worker address could not be resolved. On Home, press Get IPs from the Worker or run the scan, or enter a clean IP by hand.</string>
 </resources>

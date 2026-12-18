@@ -503,4 +503,8 @@
     <string name="cf_wip_added">%1$d آی‌پی از Worker اضافه شد.</string>
     <string name="cf_wip_none">از Worker آی‌پی پیدا نشد. اسکن پایین را بزنید یا آی‌پی تمیز را دستی وارد کنید.</string>
     <string name="cf_more_settings">بقیه تنظیمات Clubflare</string>
+    <string name="cf_acc_id_auto">خودکار پیدا می‌شود</string>
+    <string name="cf_acc_found">اکانت پیدا شد: %1$s</string>
+    <string name="cf_acc_manual">Account ID خودکار پیدا نشد (%1$s). دستی وارد کنید: داشبورد Cloudflare، بخش Workers &amp; Pages، سمت راست.</string>
+    <string name="cf_err_no_ips">آی‌پی تمیزی تنظیم نشده و آدرس Worker هم پیدا نشد. در صفحه اصلی «گرفتن IP از Worker» یا اسکن را بزنید یا آی‌پی تمیز را دستی وارد کنید.</string>
 </resources>

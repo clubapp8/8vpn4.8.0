@@ -429,10 +429,20 @@ class TunnelService : VpnService() {
         val a = CfStore.accounts.value.firstOrNull { it.name == CfStore.active.value }
         if (a == null) { fxFatal = getString(R.string.cf_err_no_account); return false }
         if (a.host.isEmpty() || a.uuid.isEmpty()) { fxFatal = getString(R.string.cf_err_not_deployed, a.name); return false }
+        // The core cannot look the Worker name up on Android (its Go resolver gets "connection refused"), so with an empty
+        // clean-IP list the phone's own DNS does it here, before the tunnel is up. IPv4 only, a few addresses.
+        val ips = a.cleanIps.ifEmpty {
+            withContext(Dispatchers.IO) {
+                runCatching {
+                    java.net.InetAddress.getAllByName(a.host).filterIsInstance<java.net.Inet4Address>().mapNotNull { it.hostAddress }.take(4)
+                }.getOrDefault(emptyList())
+            }.also { Engine.log(if (it.isEmpty()) "clubflare: no clean IP and the Worker name did not resolve" else "clubflare: no clean IP set, using the Worker's own addresses: ${it.joinToString()}") }
+        }
+        if (ips.isEmpty()) { fxFatal = getString(R.string.cf_err_no_ips); return false }
         val c = CfCore(this)
         core = c
         try {
-            withContext(Dispatchers.IO) { c.start(a, a.cleanIps, port, s.socksBind()) }
+            withContext(Dispatchers.IO) { c.start(a, ips, port, s.socksBind()) }
         } catch (e: Exception) {
             Engine.log("Could not start the Clubflare core: ${e.message}")
             return false
