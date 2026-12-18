@@ -99,22 +99,48 @@ object CfUsage {
             require(accountIdRe.matches(account)) { "The Account ID must be 32 hex characters." }
             val token = CfDeploy.normalizeToken(a.apiToken)
             require(token.isNotEmpty()) { "The API token is required." }
-            val c = URL(CfEch.route(ENDPOINT)).openConnection() as HttpURLConnection
-            try {
-                c.requestMethod = "POST"
-                c.connectTimeout = 30_000; c.readTimeout = 30_000
-                c.setRequestProperty("Authorization", "Bearer $token")
-                c.setRequestProperty("Content-Type", "application/json")
-                c.doOutput = true
-                c.outputStream.use { it.write(requestBody(account, now)) }
-                val code = c.responseCode
-                val text = (if (code in 200..299) c.inputStream else c.errorStream)?.use { it.readBytes().decodeToString() }.orEmpty()
-                if (code == 401 || code == 403) throw CfUsageDenied("HTTP $code")
-                if (code !in 200..299) throw Exception("Cloudflare answered HTTP $code.")
-                parse(text)
-            } finally {
-                c.disconnect()
+            // Same two routes as CfDeploy.call: the second only when the first could not reach Cloudflare (blocked, timed out,
+            // reset, 502-504). With the ECH switch on the gateway goes first. The query only reads, so a second try is safe.
+            val routes = if (CfEch.enabled.value) listOf(true, false) else listOf(false, true)
+            val body = requestBody(account, now)
+            var firstError: Exception? = null
+            for (viaGateway in routes) {
+                try {
+                    return@runCatching once(token, body, viaGateway)
+                } catch (e: CfUsageDenied) {
+                    throw e
+                } catch (e: Final) {
+                    throw e
+                } catch (e: Exception) {
+                    if (firstError == null) firstError = e
+                }
             }
+            throw firstError!!
+        }
+    }
+
+    private class Unreachable(msg: String) : java.io.IOException(msg)
+    /** A real answer from Cloudflare that is not worth a second route. */
+    private class Final(msg: String) : Exception(msg)
+
+    private fun once(token: String, body: ByteArray, viaGateway: Boolean): Usage {
+        val c = URL(if (viaGateway) CfEch.route(ENDPOINT, force = true) else ENDPOINT).openConnection() as HttpURLConnection
+        try {
+            c.requestMethod = "POST"
+            c.connectTimeout = if (viaGateway) 10_000 else 8_000
+            c.readTimeout = 40_000
+            c.setRequestProperty("Authorization", "Bearer $token")
+            c.setRequestProperty("Content-Type", "application/json")
+            c.doOutput = true
+            c.outputStream.use { it.write(body) }
+            val code = c.responseCode
+            val text = (if (code in 200..299) c.inputStream else c.errorStream)?.use { it.readBytes().decodeToString() }.orEmpty()
+            if (code == 401 || code == 403) throw CfUsageDenied("HTTP $code")
+            if (code in 502..504) throw Unreachable("Cloudflare answered HTTP $code.")
+            if (code !in 200..299) throw Final("Cloudflare answered HTTP $code.")
+            return parse(text)
+        } finally {
+            c.disconnect()
         }
     }
 }

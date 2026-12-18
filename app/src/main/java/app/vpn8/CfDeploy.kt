@@ -352,31 +352,33 @@ object CfDeploy {
 
     /** One Cloudflare API call; returns the "result" (object or array) as text, "{}" when there is none. Throws [CfApiException] with Cloudflare's own message on failure. */
     private fun call(step: String, method: String, url: String, token: String, type: String?, body: ByteArray?): String {
-        // Cloudflare (or a network in between) sometimes answers 502/503/504 or drops the connection for a moment:
-        // try the normal route twice, then once through the local ECH gateway (as BPB VPN's route chain does).
-        var attempt = 0
+        // Like BPB VPN's CloudflareClient: two routes, the second only after the first could not REACH Cloudflare (blocked, timed out,
+        // reset, 502-504). Any other answer, even an error such as 401, ends it. Direct has a short connect timeout (8 s) so a blocked
+        // api.cloudflare.com costs seconds, not minutes; the ECH gateway (no DNS, fixed edge IP) then does the work.
+        // With the ECH switch on the gateway goes first. Uploads and the other calls are idempotent, so a second try is safe.
+        val routes = if (CfEch.enabled.value) listOf(true, false) else listOf(false, true)
         var first: Exception? = null
-        while (true) {
+        for (viaGateway in routes) {
             try {
-                return callOnce(step, method, url, token, type, body, force = attempt >= 2)
+                return callOnce(step, method, url, token, type, body, viaGateway)
             } catch (e: Exception) {
-                // The gateway attempt (the last) failing for its own reasons must not hide the first, real error.
-                if (attempt >= 2) throw (first ?: e)
-                val retryable = (e is CfApiException && e.status in 502..504) || e is java.io.IOException
-                if (!retryable) throw e
+                // A real answer from Cloudflare (401, 10007 ...) ends it. Everything else (blocked, timed out, reset, 502-504, or the
+                // gateway not starting) tries the other route, and the first error is the one shown if both fail.
+                if (e is CfApiException && e.status !in 502..504) throw e
                 if (first == null) first = e
-                attempt++
-                if (attempt < 2) Thread.sleep(1500L)
             }
         }
+        throw first!!
     }
 
-    private fun callOnce(step: String, method: String, url: String, token: String, type: String?, body: ByteArray?, force: Boolean = false): String {
-        // P11: with the ECH switch on this is the local gateway's address (started on demand), otherwise the URL unchanged.
-        val c = URL(CfEch.route(url, force)).openConnection() as HttpURLConnection
+    private fun callOnce(step: String, method: String, url: String, token: String, type: String?, body: ByteArray?, viaGateway: Boolean): String {
+        // P11: the local gateway's address (started on demand) or the URL unchanged.
+        val c = URL(if (viaGateway) CfEch.route(url, force = true) else url).openConnection() as HttpURLConnection
         try {
             c.requestMethod = method
-            c.connectTimeout = 30_000; c.readTimeout = 30_000
+            // Direct: fail fast when blocked. Gateway: the local hop is instant, the TLS to Cloudflare inside it may take a few seconds.
+            c.connectTimeout = if (viaGateway) 10_000 else 8_000
+            c.readTimeout = 40_000
             c.setRequestProperty("Authorization", "Bearer $token")
             if (type != null) c.setRequestProperty("Content-Type", type)
             if (body != null) { c.doOutput = true; c.outputStream.use { it.write(body) } }
